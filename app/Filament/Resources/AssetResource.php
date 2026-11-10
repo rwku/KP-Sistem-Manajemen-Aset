@@ -417,6 +417,7 @@ class AssetResource extends Resource
     public static function getRelationManagers(): array
     {
         return [
+            RelationManagers\PeminjamanAsetRelationManager::class,
             RelationManagers\StatusLogsRelationManager::class,
             RelationManagers\MaintenanceLogsRelationManager::class,
         ];
