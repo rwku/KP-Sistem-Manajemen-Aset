@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Asset extends Model
@@ -36,8 +37,8 @@ class Asset extends Model
 
     protected $casts = [
         'tanggal_beli' => 'date',
-        'harga_beli'   => 'decimal:2',
-        'nilai_sisa'   => 'decimal:2',
+        'harga_beli' => 'decimal:2',
+        'nilai_sisa' => 'decimal:2',
     ];
 
     public function kategori(): BelongsTo
@@ -65,6 +66,36 @@ class Asset extends Model
         return $this->hasMany(MaintenanceLog::class, 'asset_id')->orderByDesc('tanggal_servis');
     }
 
+    public function peminjaman(): HasMany
+    {
+        return $this->hasMany(PeminjamanAset::class, 'asset_id')->orderByDesc('created_at');
+    }
+
+    public function peminjamanAktif(): HasOne
+    {
+        return $this->hasOne(PeminjamanAset::class, 'asset_id')
+            ->where('status', 'Sedang Digunakan')
+            ->latestOfMany();
+    }
+
+    public function getStatusPenggunaanAttribute(): string
+    {
+        return $this->peminjamanAktif ? 'Sedang Digunakan' : 'Tersedia';
+    }
+
+    public function getKeteranganPenggunaanAttribute(): ?string
+    {
+        $aktif = $this->peminjamanAktif;
+        if (! $aktif) {
+            return null;
+        }
+
+        $mulai = $aktif->tanggal_mulai ? $aktif->tanggal_mulai->format('d/m/Y') : '-';
+        $selesai = $aktif->tanggal_selesai ? $aktif->tanggal_selesai->format('d/m/Y') : '-';
+
+        return "Oleh: {$aktif->nama_peminjam_tampil} ({$mulai} s/d {$selesai})";
+    }
+
     public function getUmurAsetAttribute(): int
     {
         return (int) $this->tanggal_beli->diffInYears(now());
@@ -77,13 +108,13 @@ class Asset extends Model
 
     public function getStatusBadgeColorAttribute(): string
     {
-        return match($this->status) {
-            'Baik'       => 'success',
-            'Rusak'      => 'danger',
-            'Hilang'     => 'warning',
+        return match ($this->status) {
+            'Baik' => 'success',
+            'Rusak' => 'danger',
+            'Hilang' => 'warning',
             'Diperbaiki' => 'info',
             'Dihapuskan' => 'gray',
-            default      => 'gray',
+            default => 'gray',
         };
     }
 }
