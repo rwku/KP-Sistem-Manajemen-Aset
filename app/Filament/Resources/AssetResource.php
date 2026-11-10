@@ -6,7 +6,10 @@ use App\Filament\Resources\AssetResource\Pages;
 use App\Filament\Resources\AssetResource\RelationManagers;
 use App\Models\Asset;
 use App\Models\AssetStatusLog;
+use App\Models\PeminjamanAset;
+use App\Services\AssetExportService;
 use Filament\Actions\Action as TableAction;
+use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -25,6 +28,7 @@ use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 
 class AssetResource extends Resource
@@ -144,19 +148,23 @@ class AssetResource extends Resource
     {
         return $table
             ->columns([
+                Tables\Columns\TextColumn::make('index')
+                    ->label('No.')
+                    ->rowIndex()
+                    ->toggleable(),
                 Tables\Columns\ImageColumn::make('foto')
                     ->label('')->disk('public')->circular()
                     ->defaultImageUrl('https://ui-avatars.com/api/?name=Aset&background=3b82f6&color=fff'),
                 Tables\Columns\TextColumn::make('kode_aset')
                     ->label('Kode Aset')->badge()->color('primary')
-                    ->searchable()->sortable()->copyable(),
+                    ->searchable()->sortable()->copyable()->toggleable(),
                 Tables\Columns\TextColumn::make('nama_aset')
                     ->label('Nama Aset')->searchable()->sortable()
-                    ->description(fn (Asset $r) => trim("{$r->merk} {$r->model}")),
+                    ->description(fn (Asset $r) => trim("{$r->merk} {$r->model}"))->toggleable(),
                 Tables\Columns\TextColumn::make('kategori.nama_kategori')
-                    ->label('Kategori')->badge()->color('gray')->searchable(),
+                    ->label('Kategori')->badge()->color('gray')->searchable()->toggleable(),
                 Tables\Columns\TextColumn::make('lokasi.nama_lokasi')
-                    ->label('Lokasi')->searchable()->icon('heroicon-m-map-pin'),
+                    ->label('Lokasi')->searchable()->icon('heroicon-m-map-pin')->toggleable(),
                 Tables\Columns\TextColumn::make('status')
                     ->label('Status')->badge()
                     ->color(fn (string $state): string => match ($state) {
@@ -165,19 +173,42 @@ class AssetResource extends Resource
                         'Hilang' => 'warning',
                         'Diperbaiki' => 'info',
                         default => 'gray',
-                    }),
+                    })->toggleable(),
+                Tables\Columns\TextColumn::make('status_penggunaan')
+                    ->label('Penggunaan')
+                    ->badge()
+                    ->color(fn (string $state): string => match ($state) {
+                        'Sedang Digunakan' => 'warning',
+                        'Tersedia' => 'success',
+                        default => 'gray',
+                    })
+                    ->description(fn (Asset $record): ?string => $record->keterangan_penggunaan)
+                    ->toggleable(),
                 Tables\Columns\TextColumn::make('harga_beli')
                     ->label('Harga Beli')->money('IDR')->sortable()->toggleable(),
                 Tables\Columns\TextColumn::make('tanggal_beli')
-                    ->label('Tgl Beli')->date('d/m/Y')->sortable(),
+                    ->label('Tgl Beli')->date('d/m/Y')->sortable()->toggleable(),
                 Tables\Columns\TextColumn::make('maintenance_logs_count')
                     ->label('Maintenance')->counts('maintenanceLogs')
-                    ->badge()->color('warning')->icon('heroicon-m-wrench-screwdriver'),
+                    ->badge()->color('warning')->icon('heroicon-m-wrench-screwdriver')->toggleable(),
             ])
             ->defaultSort('created_at', 'desc')
             ->filters([
                 Tables\Filters\SelectFilter::make('status')->label('Status')
                     ->options(['Baik' => 'Baik', 'Rusak' => 'Rusak', 'Hilang' => 'Hilang', 'Diperbaiki' => 'Diperbaiki', 'Dihapuskan' => 'Dihapuskan']),
+                Tables\Filters\SelectFilter::make('status_penggunaan')
+                    ->label('Status Penggunaan')
+                    ->options([
+                        'Tersedia' => 'Tersedia',
+                        'Sedang Digunakan' => 'Sedang Digunakan',
+                    ])
+                    ->query(function (Builder $query, array $data) {
+                        if (($data['value'] ?? null) === 'Sedang Digunakan') {
+                            $query->whereHas('peminjamanAktif');
+                        } elseif (($data['value'] ?? null) === 'Tersedia') {
+                            $query->whereDoesntHave('peminjamanAktif');
+                        }
+                    }),
                 Tables\Filters\SelectFilter::make('kategori_id')->label('Kategori')
                     ->relationship('kategori', 'nama_kategori'),
                 Tables\Filters\SelectFilter::make('lokasi_id')->label('Lokasi')
@@ -214,6 +245,116 @@ class AssetResource extends Resource
                         ]);
                         Notification::make()->title('Status berhasil diubah')->success()->send();
                     }),
+                TableAction::make('pinjam')
+                    ->label('Pinjam')
+                    ->icon('heroicon-o-hand-raised')
+                    ->color('info')
+                    ->visible(fn (Asset $record): bool => $record->status_penggunaan === 'Tersedia' && $record->status === 'Baik')
+                    ->form([
+                        Select::make('peminjam_id')
+                            ->label('Peminjam (Pengguna Sistem)')
+                            ->relationship('pengguna', 'name')
+                            ->searchable()
+                            ->preload()
+                            ->helperText('Pilih pengguna yang terdaftar atau kosongkan jika pihak luar'),
+                        TextInput::make('nama_peminjam')
+                            ->label('Nama Peminjam Manual')
+                            ->maxLength(100)
+                            ->helperText('Isi jika peminjam bukan pengguna sistem / tamu'),
+                        DatePicker::make('tanggal_mulai')
+                            ->label('Tanggal Mulai')
+                            ->default(now())
+                            ->required()
+                            ->native(false)
+                            ->displayFormat('d/m/Y'),
+                        DatePicker::make('tanggal_selesai')
+                            ->label('Tanggal Selesai (Estimasi)')
+                            ->default(now()->addDays(3))
+                            ->required()
+                            ->native(false)
+                            ->displayFormat('d/m/Y'),
+                        Textarea::make('keperluan')
+                            ->label('Keperluan Penggunaan')
+                            ->rows(2)
+                            ->required(),
+                        Textarea::make('catatan')
+                            ->label('Catatan Tambahan')
+                            ->rows(2),
+                    ])
+                    ->action(function (Asset $record, array $data) {
+                        if ($record->peminjamanAktif()->exists()) {
+                            Notification::make()
+                                ->title('Aset sedang digunakan')
+                                ->danger()
+                                ->send();
+
+                            return;
+                        }
+
+                        if (empty($data['peminjam_id']) && empty($data['nama_peminjam'])) {
+                            Notification::make()
+                                ->title('Peminjam harus ditentukan')
+                                ->body('Pilih pengguna sistem atau isi nama peminjam manual.')
+                                ->danger()
+                                ->send();
+
+                            return;
+                        }
+
+                        PeminjamanAset::create([
+                            'asset_id' => $record->id,
+                            'peminjam_id' => $data['peminjam_id'] ?? null,
+                            'nama_peminjam' => $data['nama_peminjam'] ?? null,
+                            'tanggal_mulai' => $data['tanggal_mulai'],
+                            'tanggal_selesai' => $data['tanggal_selesai'],
+                            'status' => 'Sedang Digunakan',
+                            'keperluan' => $data['keperluan'] ?? null,
+                            'catatan' => $data['catatan'] ?? null,
+                            'created_by' => Auth::id(),
+                        ]);
+
+                        Notification::make()
+                            ->title('Aset berhasil dipinjamkan')
+                            ->success()
+                            ->send();
+                    }),
+                TableAction::make('kembalikan')
+                    ->label('Kembalikan')
+                    ->icon('heroicon-o-arrow-left-on-rectangle')
+                    ->color('success')
+                    ->visible(fn (Asset $record): bool => $record->status_penggunaan === 'Sedang Digunakan')
+                    ->form([
+                        DatePicker::make('tanggal_kembali')
+                            ->label('Tanggal Pengembalian')
+                            ->default(now())
+                            ->required()
+                            ->native(false)
+                            ->displayFormat('d/m/Y'),
+                        Textarea::make('catatan_pengembalian')
+                            ->label('Catatan Pengembalian / Kondisi')
+                            ->rows(2),
+                    ])
+                    ->action(function (Asset $record, array $data) {
+                        $peminjaman = $record->peminjamanAktif;
+                        if (! $peminjaman) {
+                            Notification::make()
+                                ->title('Tidak ada peminjaman aktif')
+                                ->warning()
+                                ->send();
+
+                            return;
+                        }
+
+                        $peminjaman->kembalikan(
+                            catatan: $data['catatan_pengembalian'] ?? null,
+                            tanggalKembali: $data['tanggal_kembali']
+                        );
+
+                        Notification::make()
+                            ->title('Aset berhasil dikembalikan')
+                            ->success()
+                            ->send();
+                    }),
                 ViewAction::make(),
                 EditAction::make(),
                 DeleteAction::make(),
@@ -221,6 +362,54 @@ class AssetResource extends Resource
             ->bulkActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
+                    BulkAction::make('export_terpilih_pdf')
+                        ->label('Export Terpilih (PDF)')
+                        ->icon('heroicon-o-document-text')
+                        ->color('danger')
+                        ->action(function (Collection $records, AssetExportService $service) {
+                            return $service->exportPdf($records, [
+                                'kategori' => 'Aset Terpilih ('.count($records).' item)',
+                                'lokasi' => 'Aset Terpilih',
+                                'status' => 'Aset Terpilih',
+                                'periode' => '-',
+                            ], download: true);
+                        }),
+                    BulkAction::make('export_terpilih_excel')
+                        ->label('Export Terpilih (Excel)')
+                        ->icon('heroicon-o-table-cells')
+                        ->color('success')
+                        ->action(function (Collection $records, AssetExportService $service) {
+                            return $service->exportExcel($records, [
+                                'kategori' => 'Aset Terpilih ('.count($records).' item)',
+                                'lokasi' => 'Aset Terpilih',
+                                'status' => 'Aset Terpilih',
+                                'periode' => '-',
+                            ]);
+                        }),
+                    BulkAction::make('export_terpilih_pdf')
+                        ->label('Export Terpilih (PDF)')
+                        ->icon('heroicon-o-document-text')
+                        ->color('danger')
+                        ->action(function (Collection $records, AssetExportService $service) {
+                            return $service->exportPdf($records, [
+                                'kategori' => 'Aset Terpilih ('.count($records).' item)',
+                                'lokasi' => 'Aset Terpilih',
+                                'status' => 'Aset Terpilih',
+                                'periode' => '-',
+                            ], download: true);
+                        }),
+                    BulkAction::make('export_terpilih_excel')
+                        ->label('Export Terpilih (Excel)')
+                        ->icon('heroicon-o-table-cells')
+                        ->color('success')
+                        ->action(function (Collection $records, AssetExportService $service) {
+                            return $service->exportExcel($records, [
+                                'kategori' => 'Aset Terpilih ('.count($records).' item)',
+                                'lokasi' => 'Aset Terpilih',
+                                'status' => 'Aset Terpilih',
+                                'periode' => '-',
+                            ]);
+                        }),
                 ]),
             ]);
     }
