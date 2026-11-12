@@ -6,6 +6,7 @@ use App\Filament\Resources\AssetResource;
 use Filament\Actions;
 use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Infolists\Components\ViewEntry;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
@@ -66,6 +67,42 @@ class ViewAsset extends ViewRecord
                 TextEntry::make('umur_ekonomis')->label('Umur Ekonomis')->suffix(' Tahun'),
                 TextEntry::make('umur_aset')->label('Umur Aset Saat Ini')->suffix(' Tahun'),
             ])->columns(3),
+
+            Section::make('Kalkulasi Depresiasi & Nilai Buku')->schema([
+                TextEntry::make('beban_depresiasi_tahunan')
+                    ->label('Beban Penyusutan / Tahun')
+                    ->money('IDR'),
+                TextEntry::make('beban_depresiasi_bulanan')
+                    ->label('Beban Penyusutan / Bulan')
+                    ->money('IDR'),
+                TextEntry::make('akumulasi_depresiasi')
+                    ->label('Akumulasi Depresiasi')
+                    ->money('IDR'),
+                TextEntry::make('nilai_buku_saat_ini')
+                    ->label('Nilai Buku Saat Ini')
+                    ->money('IDR')
+                    ->weight(FontWeight::Bold)
+                    ->color('primary'),
+                TextEntry::make('persentase_nilai_buku')
+                    ->label('Sisa Nilai Buku')
+                    ->suffix('%'),
+                TextEntry::make('status_depresiasi')
+                    ->label('Status Depresiasi')
+                    ->badge()
+                    ->color(fn (string $state): string => match ($state) {
+                        'Aktif Menyusut' => 'warning',
+                        'Habis Masa Ekonomis' => 'gray',
+                        'Belum Menyusut' => 'info',
+                        default => 'gray',
+                    }),
+            ])->columns(3),
+
+            Section::make('Jadwal Penyusutan Tahunan')->schema([
+                ViewEntry::make('jadwal_depresiasi')
+                    ->hiddenLabel()
+                    ->view('filament.resources.asset-resource.pages.components.jadwal-depresiasi')
+                    ->columnSpanFull(),
+            ])->columnSpanFull(),
 
             Section::make('Deskripsi')->schema([
                 TextEntry::make('deskripsi')->label('')->placeholder('Tidak ada deskripsi.')->columnSpanFull(),
