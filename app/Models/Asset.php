@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -99,6 +100,157 @@ class Asset extends Model
     public function getUmurAsetAttribute(): int
     {
         return (int) $this->tanggal_beli->diffInYears(now());
+    }
+
+    public function getDasarDepresiasiAttribute(): float
+    {
+        return max(0, (float) $this->harga_beli - (float) $this->nilai_sisa);
+    }
+
+    public function getBebanDepresiasiTahunanAttribute(): float
+    {
+        if ((int) $this->umur_ekonomis <= 0) {
+            return 0;
+        }
+
+        return round($this->dasar_depresiasi / (int) $this->umur_ekonomis, 2);
+    }
+
+    public function getBebanDepresiasiBulananAttribute(): float
+    {
+        if ((int) $this->umur_ekonomis <= 0) {
+            return 0;
+        }
+
+        return round($this->dasar_depresiasi / ((int) $this->umur_ekonomis * 12), 2);
+    }
+
+    public function getBulanPemakaianAttribute(): int
+    {
+        if (! $this->tanggal_beli || $this->tanggal_beli->isFuture()) {
+            return 0;
+        }
+
+        return (int) $this->tanggal_beli->diffInMonths(now());
+    }
+
+    public function getAkumulasiDepresiasiAttribute(): float
+    {
+        if ((int) $this->umur_ekonomis <= 0 || $this->dasar_depresiasi <= 0) {
+            return 0;
+        }
+
+        $totalBulanEkonomis = (int) $this->umur_ekonomis * 12;
+        if ($this->bulan_pemakaian >= $totalBulanEkonomis) {
+            return $this->dasar_depresiasi;
+        }
+
+        return min($this->dasar_depresiasi, round($this->beban_depresiasi_bulanan * $this->bulan_pemakaian, 2));
+    }
+
+    public function getNilaiBukuSaatIniAttribute(): float
+    {
+        $hargaBeli = (float) $this->harga_beli;
+        $nilaiSisa = (float) $this->nilai_sisa;
+
+        if ($this->dasar_depresiasi <= 0) {
+            return $hargaBeli;
+        }
+
+        return max($nilaiSisa, $hargaBeli - $this->akumulasi_depresiasi);
+    }
+
+    public function getPersentaseNilaiBukuAttribute(): float
+    {
+        if ((float) $this->harga_beli <= 0) {
+            return 0;
+        }
+
+        return round(($this->nilai_buku_saat_ini / (float) $this->harga_beli) * 100, 2);
+    }
+
+    public function getStatusDepresiasiAttribute(): string
+    {
+        if (! $this->tanggal_beli || $this->tanggal_beli->isFuture()) {
+            return 'Belum Menyusut';
+        }
+
+        if ((int) $this->umur_ekonomis <= 0) {
+            return 'Habis Masa Ekonomis';
+        }
+
+        if ($this->bulan_pemakaian >= ((int) $this->umur_ekonomis * 12) || $this->nilai_buku_saat_ini <= (float) $this->nilai_sisa) {
+            return 'Habis Masa Ekonomis';
+        }
+
+        return 'Aktif Menyusut';
+    }
+
+    public function getJadwalDepresiasiAttribute(): array
+    {
+        $jadwal = [];
+        $umur = (int) $this->umur_ekonomis;
+        if ($umur <= 0 || ! $this->tanggal_beli) {
+            return $jadwal;
+        }
+
+        $hargaBeli = (float) $this->harga_beli;
+        $nilaiSisa = (float) $this->nilai_sisa;
+        $dasarDepresiasi = max(0, $hargaBeli - $nilaiSisa);
+        $bebanTahunan = $umur > 0 ? round($dasarDepresiasi / $umur, 2) : 0;
+        $tahunMulai = (int) $this->tanggal_beli->format('Y');
+
+        $nilaiAwal = $hargaBeli;
+        $akumulasi = 0;
+
+        for ($i = 1; $i <= $umur; $i++) {
+            if ($i === $umur) {
+                $beban = max(0, $nilaiAwal - $nilaiSisa);
+                $akumulasi = $dasarDepresiasi;
+                $nilaiAkhir = $nilaiSisa;
+            } else {
+                $beban = min($bebanTahunan, max(0, $nilaiAwal - $nilaiSisa));
+                $akumulasi = round($akumulasi + $beban, 2);
+                $nilaiAkhir = max($nilaiSisa, round($nilaiAwal - $beban, 2));
+            }
+
+            $jadwal[] = [
+                'tahun_ke' => $i,
+                'tahun_kalender' => $tahunMulai + $i - 1,
+                'nilai_awal' => $nilaiAwal,
+                'beban_depresiasi' => $beban,
+                'akumulasi_depresiasi' => $akumulasi,
+                'nilai_akhir' => $nilaiAkhir,
+            ];
+
+            $nilaiAwal = $nilaiAkhir;
+        }
+
+        return $jadwal;
+    }
+
+    public function scopeAktifMenyusut(Builder $query): Builder
+    {
+        $driver = $query->getConnection()->getDriverName();
+
+        if ($driver === 'sqlite') {
+            return $query->whereRaw("date(tanggal_beli, '+' || umur_ekonomis || ' years') > date('now')")
+                ->whereDate('tanggal_beli', '<=', now());
+        }
+
+        return $query->whereRaw('DATE_ADD(tanggal_beli, INTERVAL umur_ekonomis YEAR) > CURDATE()')
+            ->whereDate('tanggal_beli', '<=', now());
+    }
+
+    public function scopeHabisMasaEkonomis(Builder $query): Builder
+    {
+        $driver = $query->getConnection()->getDriverName();
+
+        if ($driver === 'sqlite') {
+            return $query->whereRaw("date(tanggal_beli, '+' || umur_ekonomis || ' years') <= date('now')");
+        }
+
+        return $query->whereRaw('DATE_ADD(tanggal_beli, INTERVAL umur_ekonomis YEAR) <= CURDATE()');
     }
 
     public function getTotalBiayaMaintenanceAttribute(): float
