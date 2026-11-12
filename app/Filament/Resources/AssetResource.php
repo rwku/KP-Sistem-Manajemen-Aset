@@ -186,6 +186,21 @@ class AssetResource extends Resource
                     ->toggleable(),
                 Tables\Columns\TextColumn::make('harga_beli')
                     ->label('Harga Beli')->money('IDR')->sortable()->toggleable(),
+                Tables\Columns\TextColumn::make('nilai_buku_saat_ini')
+                    ->label('Nilai Buku')
+                    ->money('IDR')
+                    ->description(fn (Asset $record): string => "Sisa {$record->persentase_nilai_buku}%")
+                    ->toggleable(),
+                Tables\Columns\TextColumn::make('status_depresiasi')
+                    ->label('Penyusutan')
+                    ->badge()
+                    ->color(fn (string $state): string => match ($state) {
+                        'Aktif Menyusut' => 'warning',
+                        'Habis Masa Ekonomis' => 'gray',
+                        'Belum Menyusut' => 'info',
+                        default => 'gray',
+                    })
+                    ->toggleable(),
                 Tables\Columns\TextColumn::make('tanggal_beli')
                     ->label('Tgl Beli')->date('d/m/Y')->sortable()->toggleable(),
                 Tables\Columns\TextColumn::make('maintenance_logs_count')
@@ -207,6 +222,19 @@ class AssetResource extends Resource
                             $query->whereHas('peminjamanAktif');
                         } elseif (($data['value'] ?? null) === 'Tersedia') {
                             $query->whereDoesntHave('peminjamanAktif');
+                        }
+                    }),
+                Tables\Filters\SelectFilter::make('status_depresiasi')
+                    ->label('Status Depresiasi')
+                    ->options([
+                        'Aktif Menyusut' => 'Aktif Menyusut',
+                        'Habis Masa Ekonomis' => 'Habis Masa Ekonomis',
+                    ])
+                    ->query(function (Builder $query, array $data) {
+                        if (($data['value'] ?? null) === 'Aktif Menyusut') {
+                            $query->aktifMenyusut();
+                        } elseif (($data['value'] ?? null) === 'Habis Masa Ekonomis') {
+                            $query->habisMasaEkonomis();
                         }
                     }),
                 Tables\Filters\SelectFilter::make('kategori_id')->label('Kategori')
