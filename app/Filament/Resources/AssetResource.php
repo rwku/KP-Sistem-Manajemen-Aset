@@ -120,6 +120,15 @@ class AssetResource extends Resource
                             TextInput::make('umur_ekonomis')
                                 ->label('Umur Ekonomis')->numeric()
                                 ->suffix('Tahun')->default(5),
+                            TextInput::make('persen_depresiasi_tahunan')
+                                ->label('Tarif Penyusutan / Tahun (Opsional)')
+                                ->numeric()
+                                ->minValue(0)
+                                ->maxValue(100)
+                                ->step(0.01)
+                                ->suffix('%')
+                                ->placeholder('Otomatis (Garis Lurus)')
+                                ->helperText('Kosongkan untuk kalkulasi otomatis metode Garis Lurus'),
                             FileUpload::make('dokumen_pembelian')
                                 ->label('Dokumen Pembelian')
                                 ->disk('public')->directory('dokumen-pembelian')
@@ -189,7 +198,12 @@ class AssetResource extends Resource
                 Tables\Columns\TextColumn::make('nilai_buku_saat_ini')
                     ->label('Nilai Buku')
                     ->money('IDR')
-                    ->description(fn (Asset $record): string => "Sisa {$record->persentase_nilai_buku}%")
+                    ->description(function (Asset $record): string {
+                        $tarif = rtrim(rtrim(number_format($record->persen_depresiasi_tahunan_efektif, 2, ',', '.'), '0'), ',');
+                        $mode = $record->is_depresiasi_manual ? ' · Manual' : '';
+
+                        return "Sisa {$record->persentase_nilai_buku}% · {$tarif}%/thn{$mode}";
+                    })
                     ->toggleable(),
                 Tables\Columns\TextColumn::make('status_depresiasi')
                     ->label('Penyusutan')
