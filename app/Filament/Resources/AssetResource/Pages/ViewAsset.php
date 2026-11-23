@@ -4,12 +4,18 @@ namespace App\Filament\Resources\AssetResource\Pages;
 
 use App\Filament\Resources\AssetResource;
 use Filament\Actions;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Infolists\Components\ViewEntry;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\FontWeight;
 use Filament\Support\Enums\TextSize;
@@ -20,7 +26,175 @@ class ViewAsset extends ViewRecord
 
     protected function getHeaderActions(): array
     {
-        return [Actions\EditAction::make()];
+        return [
+            Actions\Action::make('sesuaikan_depresiasi')
+                ->label('Sesuaikan Depresiasi')
+                ->icon('heroicon-o-adjustments-horizontal')
+                ->color('warning')
+                ->modalHeading('Sesuaikan Perhitungan Depresiasi Aset')
+                ->modalDescription('Ubah tarif penyusutan tahunan (%) atau sesuaikan persentase dan nominal per tahun jika kondisi di lapangan berbeda dengan hasil rumus otomatis.')
+                ->modalWidth('5xl')
+                ->modalSubmitActionLabel('Simpan Penyesuaian')
+                ->fillForm(function (): array {
+                    $record = $this->record;
+                    $jadwal = $record->jadwal_depresiasi;
+
+                    $barisPenyesuaian = array_map(fn (array $baris): array => [
+                        'tahun_ke' => $baris['tahun_ke'],
+                        'tahun_kalender' => $baris['tahun_kalender'],
+                        'persen_depresiasi' => $baris['persen_depresiasi'],
+                        'beban_depresiasi' => $baris['beban_depresiasi'],
+                        'keterangan' => $baris['keterangan'] ?? '',
+                    ], $jadwal);
+
+                    return [
+                        'umur_ekonomis' => $record->umur_ekonomis,
+                        'nilai_sisa' => $record->nilai_sisa,
+                        'persen_depresiasi_tahunan' => $record->persen_depresiasi_tahunan,
+                        'catatan_depresiasi' => $record->catatan_depresiasi,
+                        'penyesuaian_depresiasi' => $barisPenyesuaian,
+                    ];
+                })
+                ->form([
+                    Grid::make(3)->schema([
+                        TextInput::make('umur_ekonomis')
+                            ->label('Umur Ekonomis')
+                            ->numeric()
+                            ->minValue(1)
+                            ->suffix('Tahun')
+                            ->required(),
+                        TextInput::make('nilai_sisa')
+                            ->label('Nilai Sisa / Residu')
+                            ->numeric()
+                            ->minValue(0)
+                            ->prefix('Rp')
+                            ->required(),
+                        TextInput::make('persen_depresiasi_tahunan')
+                            ->label('Tarif Penyusutan Tahunan (Opsional)')
+                            ->numeric()
+                            ->minValue(0)
+                            ->maxValue(100)
+                            ->step(0.01)
+                            ->suffix('% / thn')
+                            ->placeholder('Otomatis (Garis Lurus)')
+                            ->helperText('Kosongkan untuk mengikuti rumus Garis Lurus standar'),
+                    ]),
+                    Repeater::make('penyesuaian_depresiasi')
+                        ->label('Penyesuaian Penyusutan Per Tahun (Kondisi Lapangan)')
+                        ->helperText('Ubah persentase (%) atau nominal (Rp) pada tahun yang berbeda dari hitungan rumus. Keduanya otomatis saling menghitung.')
+                        ->schema([
+                            TextInput::make('tahun_ke')
+                                ->label('Thn Ke-')
+                                ->numeric()
+                                ->required()
+                                ->readOnly()
+                                ->columnSpan(1),
+                            TextInput::make('persen_depresiasi')
+                                ->label('Penyusutan (%)')
+                                ->numeric()
+                                ->minValue(0)
+                                ->maxValue(100)
+                                ->step(0.01)
+                                ->suffix('%')
+                                ->live(onBlur: true)
+                                ->afterStateUpdated(function ($state, Set $set): void {
+                                    $hargaBeli = (float) $this->record->harga_beli;
+                                    if ($hargaBeli > 0 && is_numeric($state)) {
+                                        $set('beban_depresiasi', round($hargaBeli * ((float) $state / 100), 2));
+                                    }
+                                })
+                                ->columnSpan(2),
+                            TextInput::make('beban_depresiasi')
+                                ->label('Beban Penyusutan (Rp)')
+                                ->numeric()
+                                ->minValue(0)
+                                ->prefix('Rp')
+                                ->live(onBlur: true)
+                                ->afterStateUpdated(function ($state, Set $set): void {
+                                    $hargaBeli = (float) $this->record->harga_beli;
+                                    if ($hargaBeli > 0 && is_numeric($state)) {
+                                        $set('persen_depresiasi', round(((float) $state / $hargaBeli) * 100, 2));
+                                    }
+                                })
+                                ->columnSpan(3),
+                            TextInput::make('keterangan')
+                                ->label('Keterangan Lapangan')
+                                ->placeholder('Contoh: Kondisi normal / rusak berat')
+                                ->maxLength(150)
+                                ->columnSpan(4),
+                        ])
+                        ->columns(10)
+                        ->addable(false)
+                        ->deletable(false)
+                        ->reorderable(false)
+                        ->defaultItems(0),
+                    Textarea::make('catatan_depresiasi')
+                        ->label('Catatan Umum Penyesuaian Lapangan')
+                        ->placeholder('Jelaskan alasan penyesuaian depresiasi (misal: hasil audit fisik UPT-IJK)...')
+                        ->rows(2)
+                        ->columnSpanFull(),
+                ])
+                ->action(function (array $data): void {
+                    $rows = [];
+                    foreach ($data['penyesuaian_depresiasi'] ?? [] as $row) {
+                        $tahunKe = (int) ($row['tahun_ke'] ?? 0);
+                        if ($tahunKe <= 0) {
+                            continue;
+                        }
+
+                        $rows[] = [
+                            'tahun_ke' => $tahunKe,
+                            'persen_depresiasi' => is_numeric($row['persen_depresiasi'] ?? null) ? round((float) $row['persen_depresiasi'], 2) : null,
+                            'beban_depresiasi' => is_numeric($row['beban_depresiasi'] ?? null) ? round((float) $row['beban_depresiasi'], 2) : null,
+                            'keterangan' => filled($row['keterangan'] ?? null) ? trim((string) $row['keterangan']) : null,
+                        ];
+                    }
+
+                    $this->record->update([
+                        'umur_ekonomis' => (int) $data['umur_ekonomis'],
+                        'nilai_sisa' => (float) $data['nilai_sisa'],
+                        'persen_depresiasi_tahunan' => filled($data['persen_depresiasi_tahunan'] ?? null)
+                            ? round((float) $data['persen_depresiasi_tahunan'], 2)
+                            : null,
+                        'penyesuaian_depresiasi' => ! empty($rows) ? $rows : null,
+                        'catatan_depresiasi' => filled($data['catatan_depresiasi'] ?? null)
+                            ? trim((string) $data['catatan_depresiasi'])
+                            : null,
+                    ]);
+
+                    $this->record->refresh();
+
+                    Notification::make()
+                        ->title('Penyesuaian depresiasi berhasil disimpan')
+                        ->success()
+                        ->send();
+                }),
+
+            Actions\Action::make('reset_depresiasi')
+                ->label('Reset Otomatis')
+                ->icon('heroicon-o-arrow-uturn-left')
+                ->color('gray')
+                ->requiresConfirmation()
+                ->modalHeading('Reset ke Rumus Depresiasi Otomatis?')
+                ->modalDescription('Semua penyesuaian manual persentase dan nominal per tahun akan dihapus dan dikembalikan ke perhitungan Garis Lurus standar.')
+                ->visible(fn (): bool => (bool) $this->record->is_depresiasi_manual)
+                ->action(function (): void {
+                    $this->record->update([
+                        'persen_depresiasi_tahunan' => null,
+                        'penyesuaian_depresiasi' => null,
+                        'catatan_depresiasi' => null,
+                    ]);
+
+                    $this->record->refresh();
+
+                    Notification::make()
+                        ->title('Depresiasi dikembalikan ke perhitungan otomatis')
+                        ->success()
+                        ->send();
+                }),
+
+            Actions\EditAction::make(),
+        ];
     }
 
     public function infolist(Schema $schema): Schema
@@ -41,11 +215,23 @@ class ViewAsset extends ViewRecord
                         ->badge()->color('primary'),
                     TextEntry::make('nama_aset')->label('Nama Aset')
                         ->size(TextSize::Large)->weight(FontWeight::Bold),
-                    TextEntry::make('status')->label('Status')->badge()
-                        ->color(fn (string $state): string => match ($state) {
-                            'Baik' => 'success','Rusak' => 'danger',
-                            'Hilang' => 'warning','Diperbaiki' => 'info', default => 'gray',
-                        }),
+                    Grid::make(2)->schema([
+                        TextEntry::make('status')->label('Kondisi Fisik')->badge()
+                            ->color(fn (string $state): string => match ($state) {
+                                'Baik' => 'success',
+                                'Rusak' => 'danger',
+                                'Hilang' => 'warning',
+                                'Diperbaiki' => 'info',
+                                default => 'gray',
+                            }),
+                        TextEntry::make('status_penggunaan')->label('Status Penggunaan')->badge()
+                            ->color(fn (string $state): string => match ($state) {
+                                'Sedang Digunakan' => 'warning',
+                                'Tersedia' => 'success',
+                                default => 'gray',
+                            })
+                            ->helperText(fn ($record) => $record->keterangan_penggunaan),
+                    ]),
                     TextEntry::make('merk')->label('Merk / Model')
                         ->formatStateUsing(fn ($record) => trim("{$record->merk} {$record->model}") ?: null)
                         ->placeholder('—'),
@@ -68,41 +254,15 @@ class ViewAsset extends ViewRecord
                 TextEntry::make('umur_aset')->label('Umur Aset Saat Ini')->suffix(' Tahun'),
             ])->columns(3),
 
-            Section::make('Kalkulasi Depresiasi & Nilai Buku')->schema([
-                TextEntry::make('beban_depresiasi_tahunan')
-                    ->label('Beban Penyusutan / Tahun')
-                    ->money('IDR'),
-                TextEntry::make('beban_depresiasi_bulanan')
-                    ->label('Beban Penyusutan / Bulan')
-                    ->money('IDR'),
-                TextEntry::make('akumulasi_depresiasi')
-                    ->label('Akumulasi Depresiasi')
-                    ->money('IDR'),
-                TextEntry::make('nilai_buku_saat_ini')
-                    ->label('Nilai Buku Saat Ini')
-                    ->money('IDR')
-                    ->weight(FontWeight::Bold)
-                    ->color('primary'),
-                TextEntry::make('persentase_nilai_buku')
-                    ->label('Sisa Nilai Buku')
-                    ->suffix('%'),
-                TextEntry::make('status_depresiasi')
-                    ->label('Status Depresiasi')
-                    ->badge()
-                    ->color(fn (string $state): string => match ($state) {
-                        'Aktif Menyusut' => 'warning',
-                        'Habis Masa Ekonomis' => 'gray',
-                        'Belum Menyusut' => 'info',
-                        default => 'gray',
-                    }),
-            ])->columns(3),
-
-            Section::make('Jadwal Penyusutan Tahunan')->schema([
-                ViewEntry::make('jadwal_depresiasi')
-                    ->hiddenLabel()
-                    ->view('filament.resources.asset-resource.pages.components.jadwal-depresiasi')
-                    ->columnSpanFull(),
-            ])->columnSpanFull(),
+            Section::make('Kalkulasi Depresiasi & Nilai Buku')
+                ->description('Ringkasan penyusutan nilai aset, persentase tarif tahunan, dan jadwal depresiasi yang dapat disesuaikan dengan kondisi aktual di lapangan.')
+                ->icon('heroicon-o-chart-bar')
+                ->schema([
+                    ViewEntry::make('jadwal_depresiasi')
+                        ->hiddenLabel()
+                        ->view('filament.resources.asset-resource.pages.components.jadwal-depresiasi')
+                        ->columnSpanFull(),
+                ])->columnSpanFull(),
 
             Section::make('Deskripsi')->schema([
                 TextEntry::make('deskripsi')->label('')->placeholder('Tidak ada deskripsi.')->columnSpanFull(),
