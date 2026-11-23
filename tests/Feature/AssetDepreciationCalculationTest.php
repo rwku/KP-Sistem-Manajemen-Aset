@@ -183,4 +183,98 @@ class AssetDepreciationCalculationTest extends TestCase
 
         Carbon::setTestNow();
     }
+
+    public function test_annual_depreciation_percentage_is_calculated_automatically(): void
+    {
+        $asset = $this->makeAsset([
+            'tanggal_beli' => '2024-01-01',
+            'harga_beli' => 10000000,
+            'nilai_sisa' => 2000000,
+            'umur_ekonomis' => 4,
+        ]);
+
+        // Beban/tahun = (10jt - 2jt) / 4 = 2jt -> 20% dari 10jt
+        $this->assertEquals(20.0, $asset->persen_depresiasi_tahunan_efektif);
+        $this->assertFalse($asset->is_depresiasi_manual);
+
+        $jadwal = $asset->jadwal_depresiasi;
+        $this->assertEquals(20.0, $jadwal[0]['persen_depresiasi']);
+        $this->assertFalse($jadwal[0]['is_adjusted']);
+    }
+
+    public function test_custom_annual_percentage_override_updates_depreciation(): void
+    {
+        Carbon::setTestNow('2026-01-01');
+
+        $asset = $this->makeAsset([
+            'tanggal_beli' => '2024-01-01', // 2 years = 24 months
+            'harga_beli' => 10000000,
+            'nilai_sisa' => 2000000,
+            'umur_ekonomis' => 4,
+            'persen_depresiasi_tahunan' => 25.0, // 2.5jt / tahun
+            'catatan_depresiasi' => 'Pemakaian intensif 24 jam',
+        ]);
+
+        $this->assertTrue($asset->is_depresiasi_manual);
+        $this->assertEquals(25.0, $asset->persen_depresiasi_tahunan_efektif);
+        $this->assertEquals(2500000, $asset->beban_depresiasi_tahunan);
+        $this->assertEqualsWithDelta(5000000, $asset->akumulasi_depresiasi, 1.0);
+        $this->assertEqualsWithDelta(5000000, $asset->nilai_buku_saat_ini, 1.0);
+        $this->assertEquals(50.0, $asset->persentase_terdepresiasi);
+
+        // Year 4 should clamp cleanly to nilai_sisa (2,000,000)
+        $jadwal = $asset->jadwal_depresiasi;
+        $this->assertEquals(2000000, $jadwal[3]['nilai_akhir']);
+
+        Carbon::setTestNow();
+    }
+
+    public function test_per_year_depreciation_adjustments_override_schedule_and_book_value(): void
+    {
+        Carbon::setTestNow('2026-01-01');
+
+        $asset = $this->makeAsset([
+            'tanggal_beli' => '2024-01-01', // 2 full years elapsed
+            'harga_beli' => 10000000,
+            'nilai_sisa' => 2000000,
+            'umur_ekonomis' => 4,
+            'penyesuaian_depresiasi' => [
+                [
+                    'tahun_ke' => 1,
+                    'persen_depresiasi' => 15.0,
+                    'beban_depresiasi' => 1500000,
+                    'keterangan' => 'Pemakaian ringan',
+                ],
+                [
+                    'tahun_ke' => 2,
+                    'persen_depresiasi' => 35.0,
+                    'beban_depresiasi' => 3500000,
+                    'keterangan' => 'Kerusakan panel layar',
+                ],
+            ],
+        ]);
+
+        $this->assertTrue($asset->is_depresiasi_manual);
+
+        $jadwal = $asset->jadwal_depresiasi;
+        // Year 1 adjusted
+        $this->assertEquals(1500000, $jadwal[0]['beban_depresiasi']);
+        $this->assertEquals(15.0, $jadwal[0]['persen_depresiasi']);
+        $this->assertTrue($jadwal[0]['is_adjusted']);
+        $this->assertEquals('Pemakaian ringan', $jadwal[0]['keterangan']);
+        $this->assertEquals(8500000, $jadwal[0]['nilai_akhir']);
+
+        // Year 2 adjusted
+        $this->assertEquals(3500000, $jadwal[1]['beban_depresiasi']);
+        $this->assertEquals(35.0, $jadwal[1]['persen_depresiasi']);
+        $this->assertTrue($jadwal[1]['is_adjusted']);
+        $this->assertEquals('Kerusakan panel layar', $jadwal[1]['keterangan']);
+        $this->assertEquals(5000000, $jadwal[1]['nilai_akhir']);
+
+        // After 2 full years: accumulation = 1.5jt + 3.5jt = 5jt, book value = 5jt
+        $this->assertEqualsWithDelta(5000000, $asset->akumulasi_depresiasi, 1.0);
+        $this->assertEqualsWithDelta(5000000, $asset->nilai_buku_saat_ini, 1.0);
+
+        Carbon::setTestNow();
+    }
 }
