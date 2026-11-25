@@ -24,17 +24,346 @@
     $nilaiAkhirJadwal = ! empty($jadwal) ? end($jadwal)['nilai_akhir'] : $nilaiBuku;
 @endphp
 
-<div class="space-y-6">
+<style>
+    .dep-wrapper {
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+    }
+
+    .dep-header-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+    }
+
+    .dep-badges {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .dep-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        padding: 0.3rem 0.75rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        line-height: 1.2;
+    }
+
+    .dep-meta-text {
+        font-size: 0.8125rem;
+        color: #6b7280;
+    }
+
+    .dep-meta-text strong {
+        color: #111827;
+        font-weight: 600;
+    }
+
+    .dep-note-box {
+        padding: 0.875rem 1.125rem;
+        border-radius: 0.75rem;
+        background: rgba(245, 158, 11, 0.08);
+        border: 1px solid rgba(245, 158, 11, 0.3);
+        font-size: 0.875rem;
+        line-height: 1.5;
+        color: #374151;
+    }
+
+    .dep-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 1rem;
+    }
+
+    .dep-kpi-card {
+        border: 1px solid #e5e7eb;
+        border-radius: 0.75rem;
+        background: #f9fafb;
+        padding: 1rem 1.25rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    .dep-kpi-card.dep-kpi-highlight {
+        border-color: rgba(59, 130, 246, 0.35);
+        background: rgba(59, 130, 246, 0.06);
+    }
+
+    .dep-kpi-label {
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #6b7280;
+    }
+
+    .dep-kpi-value {
+        margin-top: 0.45rem;
+        font-size: 1.25rem;
+        font-weight: 700;
+        line-height: 1.25;
+        color: #111827;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .dep-kpi-sub {
+        margin-top: 0.375rem;
+        font-size: 0.75rem;
+        color: #6b7280;
+        line-height: 1.4;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .dep-progress-card {
+        border: 1px solid #e5e7eb;
+        border-radius: 0.75rem;
+        background: #ffffff;
+        padding: 1rem 1.25rem;
+    }
+
+    .dep-progress-head {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 0.625rem;
+    }
+
+    .dep-progress-title {
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #4b5563;
+    }
+
+    .dep-progress-stats {
+        font-size: 0.8rem;
+        color: #4b5563;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .dep-progress-track {
+        width: 100%;
+        height: 0.625rem;
+        border-radius: 9999px;
+        background: #e5e7eb;
+        overflow: hidden;
+    }
+
+    .dep-progress-fill {
+        height: 100%;
+        border-radius: 9999px;
+        background: linear-gradient(90deg, #f59e0b 0%, #ef4444 100%);
+        transition: width 0.3s ease;
+    }
+
+    .dep-schedule-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        margin-bottom: 0.75rem;
+    }
+
+    .dep-schedule-title {
+        font-size: 0.9375rem;
+        font-weight: 700;
+        color: #111827;
+        margin: 0;
+    }
+
+    .dep-schedule-hint {
+        font-size: 0.78rem;
+        color: #6b7280;
+    }
+
+    .dep-table-wrap {
+        width: 100%;
+        overflow-x: auto;
+        border: 1px solid #e5e7eb;
+        border-radius: 0.75rem;
+        background: #ffffff;
+    }
+
+    .dep-table {
+        width: 100%;
+        min-width: 860px;
+        border-collapse: collapse;
+        text-align: left;
+        font-size: 0.84rem;
+    }
+
+    .dep-table thead th {
+        background: #f9fafb;
+        color: #4b5563;
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        padding: 0.875rem 1rem;
+        border-bottom: 1px solid #e5e7eb;
+        white-space: nowrap;
+    }
+
+    .dep-table tbody td {
+        padding: 0.85rem 1rem;
+        border-bottom: 1px solid #f3f4f6;
+        color: #374151;
+        vertical-align: middle;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .dep-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+
+    .dep-table tbody tr:hover {
+        background: rgba(243, 244, 246, 0.55);
+    }
+
+    .dep-table tbody tr.dep-row-current {
+        background: rgba(59, 130, 246, 0.06);
+    }
+
+    .dep-table tbody tr.dep-row-current:hover {
+        background: rgba(59, 130, 246, 0.1);
+    }
+
+    .dep-table tfoot td {
+        background: #f9fafb;
+        padding: 0.9rem 1rem;
+        border-top: 2px solid #e5e7eb;
+        font-weight: 700;
+        font-size: 0.84rem;
+        color: #111827;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .dep-col-center { text-align: center !important; }
+    .dep-col-right { text-align: right !important; }
+    .dep-col-note { white-space: normal !important; min-width: 150px; font-size: 0.8rem; }
+
+    .dep-year-badge {
+        display: inline-flex;
+        align-items: center;
+        margin-left: 0.4rem;
+        padding: 0.125rem 0.5rem;
+        border-radius: 9999px;
+        font-size: 0.68rem;
+        font-weight: 600;
+        background: rgba(59, 130, 246, 0.14);
+        color: #1d4ed8;
+    }
+
+    .dep-pct-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.2rem 0.55rem;
+        border-radius: 0.375rem;
+        font-size: 0.78rem;
+        font-weight: 700;
+        background: rgba(245, 158, 11, 0.14);
+        color: #b45309;
+    }
+
+    .dep-edited-badge {
+        display: inline-flex;
+        align-items: center;
+        margin-left: 0.35rem;
+        padding: 0.125rem 0.45rem;
+        border-radius: 9999px;
+        font-size: 0.66rem;
+        font-weight: 600;
+        background: rgba(239, 68, 68, 0.14);
+        color: #b91c1c;
+    }
+
+    /* Dark Mode Overrides */
+    .dark .dep-meta-text,
+    .dark .dep-kpi-label,
+    .dark .dep-kpi-sub,
+    .dark .dep-schedule-hint {
+        color: #9ca3af;
+    }
+
+    .dark .dep-meta-text strong,
+    .dark .dep-kpi-value,
+    .dark .dep-schedule-title,
+    .dark .dep-table tfoot td {
+        color: #f9fafb;
+    }
+
+    .dark .dep-note-box {
+        color: #e5e7eb;
+    }
+
+    .dark .dep-kpi-card {
+        border-color: rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.04);
+    }
+
+    .dark .dep-kpi-card.dep-kpi-highlight {
+        border-color: rgba(59, 130, 246, 0.4);
+        background: rgba(59, 130, 246, 0.12);
+    }
+
+    .dark .dep-progress-card,
+    .dark .dep-table-wrap {
+        border-color: rgba(255, 255, 255, 0.1);
+        background: rgba(17, 24, 39, 0.6);
+    }
+
+    .dark .dep-progress-title,
+    .dark .dep-progress-stats {
+        color: #d1d5db;
+    }
+
+    .dark .dep-progress-track {
+        background: rgba(255, 255, 255, 0.12);
+    }
+
+    .dark .dep-table thead th,
+    .dark .dep-table tfoot td {
+        background: rgba(255, 255, 255, 0.05);
+        border-color: rgba(255, 255, 255, 0.1);
+        color: #d1d5db;
+    }
+
+    .dark .dep-table tbody td {
+        border-color: rgba(255, 255, 255, 0.06);
+        color: #e5e7eb;
+    }
+
+    .dark .dep-table tbody tr:hover {
+        background: rgba(255, 255, 255, 0.04);
+    }
+</style>
+
+<div class="dep-wrapper">
     {{-- Header Status & Mode --}}
-    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem;">
-        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;">
+    <div class="dep-header-bar">
+        <div class="dep-badges">
             @if($isManual)
-                <span style="display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.25rem 0.75rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; background: rgba(245, 158, 11, 0.14); color: #b45309; border: 1px solid rgba(245, 158, 11, 0.35);">
+                <span class="dep-pill" style="background: rgba(245, 158, 11, 0.14); color: #b45309; border: 1px solid rgba(245, 158, 11, 0.35);">
                     <span style="width: 0.45rem; height: 0.45rem; border-radius: 9999px; background: #f59e0b;"></span>
                     Disesuaikan Manual
                 </span>
             @else
-                <span style="display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.25rem 0.75rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; background: rgba(16, 185, 129, 0.12); color: #047857; border: 1px solid rgba(16, 185, 129, 0.3);">
+                <span class="dep-pill" style="background: rgba(16, 185, 129, 0.12); color: #047857; border: 1px solid rgba(16, 185, 129, 0.3);">
                     <span style="width: 0.45rem; height: 0.45rem; border-radius: 9999px; background: #10b981;"></span>
                     Otomatis (Garis Lurus)
                 </span>
@@ -47,195 +376,171 @@
                     default => 'background: rgba(107, 114, 128, 0.12); color: #4b5563; border: 1px solid rgba(107, 114, 128, 0.3);',
                 };
             @endphp
-            <span style="display: inline-flex; align-items: center; padding: 0.25rem 0.75rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; {{ $statusStyles }}">
+            <span class="dep-pill" style="{{ $statusStyles }}">
                 {{ $statusDepresiasi }}
             </span>
         </div>
 
-        <div class="text-xs text-gray-500 dark:text-gray-400">
-            Masa Pakai: <strong class="text-gray-700 dark:text-gray-200">{{ $bulanPemakaian }} bulan</strong> dari {{ $umurEkonomis * 12 }} bulan ({{ $umurEkonomis }} tahun)
+        <div class="dep-meta-text">
+            Masa Pakai: <strong>{{ $bulanPemakaian }} bulan</strong> dari {{ $umurEkonomis * 12 }} bulan ({{ $umurEkonomis }} tahun)
         </div>
     </div>
 
     {{-- Catatan Penyesuaian Lapangan --}}
     @if(! empty($asset->catatan_depresiasi))
-        <div style="padding: 0.75rem 1rem; border-radius: 0.75rem; background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.3);" class="text-sm text-gray-700 dark:text-gray-200">
-            <span style="font-weight: 600; color: #b45309;">Catatan Penyesuaian Lapangan:</span>
+        <div class="dep-note-box">
+            <strong style="color: #b45309;">Catatan Penyesuaian Lapangan:</strong>
             <span>{{ $asset->catatan_depresiasi }}</span>
         </div>
     @endif
 
     {{-- 4 KPI Cards --}}
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+    <div class="dep-kpi-grid">
         {{-- Card 1: Harga Perolehan --}}
-        <div class="rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50/70 dark:bg-white/5 p-4">
-            <div class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                Harga Perolehan
-            </div>
-            <div class="mt-2 text-lg font-bold text-gray-900 dark:text-white" style="font-variant-numeric: tabular-nums;">
-                {{ $formatRp($hargaBeli) }}
-            </div>
-            <div class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                Nilai Sisa: <span class="font-medium text-gray-700 dark:text-gray-300">{{ $formatRp($nilaiSisa) }}</span>
+        <div class="dep-kpi-card">
+            <div class="dep-kpi-label">Harga Perolehan</div>
+            <div class="dep-kpi-value">{{ $formatRp($hargaBeli) }}</div>
+            <div class="dep-kpi-sub">
+                Nilai Sisa: <strong style="color: inherit;">{{ $formatRp($nilaiSisa) }}</strong>
             </div>
         </div>
 
         {{-- Card 2: Tarif Penyusutan / Tahun (%) --}}
-        <div class="rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50/70 dark:bg-white/5 p-4">
-            <div class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                Tarif Penyusutan / Tahun
+        <div class="dep-kpi-card">
+            <div class="dep-kpi-label">Tarif Penyusutan / Tahun</div>
+            <div class="dep-kpi-value" style="color: #d97706;">
+                {{ $formatPersen($persenTahunan) }}
+                <span style="font-size: 0.78rem; font-weight: 500; color: #6b7280;">/ tahun</span>
             </div>
-            <div class="mt-2 flex items-baseline gap-2">
-                <span class="text-2xl font-extrabold" style="color: #d97706; font-variant-numeric: tabular-nums;">
-                    {{ $formatPersen($persenTahunan) }}
-                </span>
-                <span class="text-xs text-gray-500 dark:text-gray-400">/ tahun</span>
-            </div>
-            <div class="mt-1 text-xs text-gray-500 dark:text-gray-400" style="font-variant-numeric: tabular-nums;">
+            <div class="dep-kpi-sub">
                 {{ $formatRp($bebanTahunan) }}/thn &middot; {{ $formatRp($bebanBulanan) }}/bln
             </div>
         </div>
 
         {{-- Card 3: Akumulasi Depresiasi --}}
-        <div class="rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50/70 dark:bg-white/5 p-4">
-            <div class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                Akumulasi Depresiasi
-            </div>
-            <div class="mt-2 text-lg font-bold" style="color: #dc2626; font-variant-numeric: tabular-nums;">
-                - {{ $formatRp($akumulasi) }}
-            </div>
-            <div class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                Menyusut <span class="font-semibold" style="color: #dc2626;">{{ $formatPersen($persenTerdepresiasi) }}</span> dari harga beli
+        <div class="dep-kpi-card">
+            <div class="dep-kpi-label">Akumulasi Depresiasi</div>
+            <div class="dep-kpi-value" style="color: #dc2626;">- {{ $formatRp($akumulasi) }}</div>
+            <div class="dep-kpi-sub">
+                Menyusut <strong style="color: #dc2626;">{{ $formatPersen($persenTerdepresiasi) }}</strong> dari harga beli
             </div>
         </div>
 
         {{-- Card 4: Nilai Buku Saat Ini --}}
-        <div class="rounded-xl p-4" style="border: 1px solid rgba(59, 130, 246, 0.35); background: rgba(59, 130, 246, 0.06);">
-            <div class="text-xs font-semibold uppercase tracking-wider" style="color: #2563eb;">
-                Nilai Buku Saat Ini
-            </div>
-            <div class="mt-2 text-xl font-extrabold" style="color: #1d4ed8; font-variant-numeric: tabular-nums;">
-                {{ $formatRp($nilaiBuku) }}
-            </div>
-            <div class="mt-1 text-xs text-gray-600 dark:text-gray-300">
+        <div class="dep-kpi-card dep-kpi-highlight">
+            <div class="dep-kpi-label" style="color: #2563eb;">Nilai Buku Saat Ini</div>
+            <div class="dep-kpi-value" style="color: #1d4ed8;">{{ $formatRp($nilaiBuku) }}</div>
+            <div class="dep-kpi-sub">
                 Sisa <strong style="color: #1d4ed8;">{{ $formatPersen($persenNilaiBuku) }}</strong> dari nilai awal
             </div>
         </div>
     </div>
 
     {{-- Progress Bar Penyusutan --}}
-    <div class="rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-gray-900/50 p-4">
-        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
-            <span class="text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
-                Progres Penyusutan Nilai Aset
-            </span>
-            <span class="text-xs text-gray-600 dark:text-gray-300" style="font-variant-numeric: tabular-nums;">
+    <div class="dep-progress-card">
+        <div class="dep-progress-head">
+            <span class="dep-progress-title">Progres Penyusutan Nilai Aset</span>
+            <span class="dep-progress-stats">
                 Terdepresiasi <strong style="color: #dc2626;">{{ $formatPersen($persenTerdepresiasi) }}</strong>
                 &nbsp;&bull;&nbsp;
                 Sisa Nilai <strong style="color: #2563eb;">{{ $formatPersen($persenNilaiBuku) }}</strong>
             </span>
         </div>
-        <div style="width: 100%; height: 0.625rem; border-radius: 9999px; background: rgba(156, 163, 175, 0.25); overflow: hidden;">
-            <div style="height: 100%; width: {{ min(100, max(0, $persenTerdepresiasi)) }}%; border-radius: 9999px; background: linear-gradient(90deg, #f59e0b 0%, #ef4444 100%); transition: width 0.3s ease;"></div>
+        <div class="dep-progress-track">
+            <div class="dep-progress-fill" style="width: {{ min(100, max(0, $persenTerdepresiasi)) }}%;"></div>
         </div>
     </div>
 
     {{-- Tabel Jadwal Penyusutan Tahunan --}}
     <div>
-        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.75rem;">
-            <h3 class="text-sm font-semibold text-gray-900 dark:text-white">
-                Jadwal Penyusutan Tahunan
-            </h3>
-            <span class="text-xs text-gray-500 dark:text-gray-400">
+        <div class="dep-schedule-head">
+            <h3 class="dep-schedule-title">Jadwal Penyusutan Tahunan</h3>
+            <span class="dep-schedule-hint">
                 Gunakan tombol <strong>Sesuaikan Depresiasi</strong> di kanan atas untuk mengubah persentase/nominal sesuai kondisi lapangan.
             </span>
         </div>
 
         @if(empty($jadwal))
-            <div class="p-4 text-sm text-gray-500 italic rounded-lg border border-gray-200 dark:border-white/10">
+            <div class="dep-progress-card" style="font-size: 0.875rem; font-style: italic; color: #6b7280;">
                 Jadwal depresiasi belum dapat dihitung (pastikan harga beli dan umur ekonomis telah diisi).
             </div>
         @else
-            <div class="overflow-x-auto rounded-xl border border-gray-200 dark:border-white/10">
-                <table class="w-full text-left text-sm divide-y divide-gray-200 dark:divide-white/10">
-                    <thead class="bg-gray-50 dark:bg-white/5 text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+            <div class="dep-table-wrap">
+                <table class="dep-table">
+                    <thead>
                         <tr>
-                            <th scope="col" class="px-4 py-3 text-center">Tahun Ke-</th>
-                            <th scope="col" class="px-4 py-3">Kalender</th>
-                            <th scope="col" class="px-4 py-3 text-right">Nilai Awal Buku</th>
-                            <th scope="col" class="px-4 py-3 text-right">Penyusutan (%)</th>
-                            <th scope="col" class="px-4 py-3 text-right">Beban Penyusutan</th>
-                            <th scope="col" class="px-4 py-3 text-right">Akumulasi</th>
-                            <th scope="col" class="px-4 py-3 text-right">Nilai Akhir Buku</th>
-                            <th scope="col" class="px-4 py-3">Keterangan</th>
+                            <th scope="col">Tahun Ke-</th>
+                            <th scope="col" class="dep-col-center">Kalender</th>
+                            <th scope="col" class="dep-col-right">Nilai Awal Buku</th>
+                            <th scope="col" class="dep-col-right">Penyusutan (%)</th>
+                            <th scope="col" class="dep-col-right">Beban Penyusutan</th>
+                            <th scope="col" class="dep-col-right">Akumulasi</th>
+                            <th scope="col" class="dep-col-right">Nilai Akhir Buku</th>
+                            <th scope="col">Keterangan</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-200 dark:divide-white/5 bg-white dark:bg-gray-900">
+                    <tbody>
                         @foreach($jadwal as $baris)
-                            <tr @if($baris['is_current_year'] ?? false) style="background: rgba(59, 130, 246, 0.06);" @endif class="hover:bg-gray-50/70 dark:hover:bg-white/5 transition-colors">
-                                <td class="px-4 py-3 font-medium text-gray-900 dark:text-white text-center whitespace-nowrap">
+                            <tr class="{{ ($baris['is_current_year'] ?? false) ? 'dep-row-current' : '' }}">
+                                <td style="font-weight: 600;">
                                     <span>Tahun {{ $baris['tahun_ke'] }}</span>
                                     @if($baris['is_current_year'] ?? false)
-                                        <span style="display: inline-block; margin-left: 0.25rem; padding: 0.1rem 0.45rem; border-radius: 9999px; font-size: 0.65rem; font-weight: 600; background: rgba(59, 130, 246, 0.15); color: #1d4ed8;">
-                                            Tahun Ini
-                                        </span>
+                                        <span class="dep-year-badge">Tahun Ini</span>
                                     @endif
                                 </td>
-                                <td class="px-4 py-3 text-gray-700 dark:text-gray-300 whitespace-nowrap">
+                                <td class="dep-col-center">
                                     {{ $baris['tahun_kalender'] }}
                                 </td>
-                                <td class="px-4 py-3 text-right text-gray-700 dark:text-gray-300 font-mono whitespace-nowrap" style="font-variant-numeric: tabular-nums;">
+                                <td class="dep-col-right">
                                     {{ $formatRp($baris['nilai_awal']) }}
                                 </td>
-                                <td class="px-4 py-3 text-right whitespace-nowrap" style="font-variant-numeric: tabular-nums;">
-                                    <span style="display: inline-flex; align-items: center; padding: 0.15rem 0.5rem; border-radius: 0.375rem; font-size: 0.75rem; font-weight: 600; background: rgba(245, 158, 11, 0.12); color: #b45309;">
+                                <td class="dep-col-right">
+                                    <span class="dep-pct-badge">
                                         {{ $formatPersen((float) ($baris['persen_depresiasi'] ?? 0)) }}
                                     </span>
                                     @if($baris['is_adjusted'] ?? false)
-                                        <span style="display: inline-block; margin-left: 0.25rem; padding: 0.1rem 0.4rem; border-radius: 9999px; font-size: 0.65rem; font-weight: 600; background: rgba(239, 68, 68, 0.12); color: #b91c1c;">
-                                            Diubah
-                                        </span>
+                                        <span class="dep-edited-badge">Diubah</span>
                                     @endif
                                 </td>
-                                <td class="px-4 py-3 text-right font-mono font-medium whitespace-nowrap" style="color: #dc2626; font-variant-numeric: tabular-nums;">
+                                <td class="dep-col-right" style="color: #dc2626; font-weight: 600;">
                                     - {{ $formatRp($baris['beban_depresiasi']) }}
                                 </td>
-                                <td class="px-4 py-3 text-right font-mono whitespace-nowrap" style="color: #d97706; font-variant-numeric: tabular-nums;">
+                                <td class="dep-col-right" style="color: #d97706; font-weight: 500;">
                                     {{ $formatRp($baris['akumulasi_depresiasi']) }}
                                 </td>
-                                <td class="px-4 py-3 text-right font-mono font-semibold whitespace-nowrap" style="color: #2563eb; font-variant-numeric: tabular-nums;">
+                                <td class="dep-col-right" style="color: #2563eb; font-weight: 700;">
                                     {{ $formatRp($baris['nilai_akhir']) }}
                                 </td>
-                                <td class="px-4 py-3 text-xs text-gray-600 dark:text-gray-400">
+                                <td class="dep-col-note">
                                     @if(! empty($baris['keterangan']))
-                                        <span class="font-medium text-gray-800 dark:text-gray-200">{{ $baris['keterangan'] }}</span>
+                                        <span style="font-weight: 600;">{{ $baris['keterangan'] }}</span>
                                     @elseif($baris['is_adjusted'] ?? false)
-                                        <span class="italic">Penyesuaian manual</span>
+                                        <span style="font-style: italic; color: #6b7280;">Penyesuaian manual</span>
                                     @else
-                                        <span class="text-gray-400">Rumus Garis Lurus</span>
+                                        <span style="color: #9ca3af;">Rumus Garis Lurus</span>
                                     @endif
                                 </td>
                             </tr>
                         @endforeach
                     </tbody>
-                    <tfoot class="bg-gray-50 dark:bg-white/5 font-semibold text-gray-900 dark:text-white border-t-2 border-gray-200 dark:border-white/10">
+                    <tfoot>
                         <tr>
-                            <td colspan="3" class="px-4 py-3 text-right text-xs uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                            <td colspan="3" class="dep-col-right" style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: #6b7280;">
                                 Total Akhir Masa Ekonomis
                             </td>
-                            <td class="px-4 py-3 text-right whitespace-nowrap" style="font-variant-numeric: tabular-nums;">
+                            <td class="dep-col-right">
                                 {{ $formatPersen((float) $totalPersenJadwal) }}
                             </td>
-                            <td class="px-4 py-3 text-right font-mono whitespace-nowrap" style="color: #dc2626; font-variant-numeric: tabular-nums;">
+                            <td class="dep-col-right" style="color: #dc2626;">
                                 - {{ $formatRp((float) $totalBebanJadwal) }}
                             </td>
-                            <td class="px-4 py-3 text-right font-mono whitespace-nowrap" style="color: #d97706; font-variant-numeric: tabular-nums;">
+                            <td class="dep-col-right" style="color: #d97706;">
                                 {{ $formatRp((float) $totalBebanJadwal) }}
                             </td>
-                            <td class="px-4 py-3 text-right font-mono whitespace-nowrap" style="color: #1d4ed8; font-variant-numeric: tabular-nums;">
+                            <td class="dep-col-right" style="color: #1d4ed8;">
                                 {{ $formatRp((float) $nilaiAkhirJadwal) }}
                             </td>
-                            <td class="px-4 py-3 text-xs text-gray-500">
+                            <td class="dep-col-note" style="font-weight: 500; color: #6b7280;">
                                 Nilai Sisa Target
                             </td>
                         </tr>
