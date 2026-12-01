@@ -1,0 +1,100 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Filament\Pages\Auth\Login;
+use App\Models\User;
+use Filament\Facades\Filament;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class AdminLoginPageTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed();
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+    }
+
+    public function test_login_page_renders_polished_split_layout(): void
+    {
+        $response = $this->get('/admin/login');
+
+        $response->assertSuccessful();
+        $response->assertSee('Sistem Manajemen Aset');
+        $response->assertSee('Selamat Datang Kembali');
+        $response->assertSee('Portal Akses Internal');
+        $response->assertSee('Masuk ke Dashboard');
+        $response->assertSee('Username atau Email');
+        $response->assertSee('sma-login-card');
+    }
+
+    public function test_user_can_authenticate_with_email_via_custom_login_page(): void
+    {
+        $admin = User::where('email', 'admin@kp.ac.id')->firstOrFail();
+
+        Livewire::test(Login::class)
+            ->fillForm([
+                'email' => $admin->email,
+                'password' => 'password',
+                'remember' => true,
+            ])
+            ->call('authenticate')
+            ->assertHasNoFormErrors()
+            ->assertRedirect('/admin');
+
+        $this->assertAuthenticatedAs($admin);
+    }
+
+    public function test_user_can_authenticate_with_username_via_custom_login_page(): void
+    {
+        $kepala = User::where('username', 'kepala_ijk')->firstOrFail();
+
+        Livewire::test(Login::class)
+            ->fillForm([
+                'email' => 'kepala_ijk',
+                'password' => 'password',
+            ])
+            ->call('authenticate')
+            ->assertHasNoFormErrors()
+            ->assertRedirect('/admin');
+
+        $this->assertAuthenticatedAs($kepala);
+    }
+
+    public function test_inactive_user_is_blocked_from_logging_in(): void
+    {
+        $staff = User::where('username', 'teknisi_ijk')->firstOrFail();
+        $staff->update(['status' => User::STATUS_NONAKTIF]);
+
+        Livewire::test(Login::class)
+            ->fillForm([
+                'email' => 'teknisi_ijk',
+                'password' => 'password',
+            ])
+            ->call('authenticate')
+            ->assertHasFormErrors(['email']);
+
+        $this->assertGuest();
+    }
+
+    public function test_invalid_password_fails_authentication(): void
+    {
+        $admin = User::where('email', 'admin@kp.ac.id')->firstOrFail();
+
+        Livewire::test(Login::class)
+            ->fillForm([
+                'email' => $admin->email,
+                'password' => 'wrong-password',
+            ])
+            ->call('authenticate')
+            ->assertHasFormErrors(['email']);
+
+        $this->assertGuest();
+    }
+}

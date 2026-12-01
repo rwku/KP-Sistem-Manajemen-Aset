@@ -9,26 +9,26 @@ class KategoriAsetPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->hasAnyRole(['Admin', 'Teknisi', 'Viewer']);
+        return $user->hasUnitPermission('master.kategori.manage') || $user->hasUnitPermission('aset.view');
     }
 
-    public function view(User $user, KategoriAset $model): bool
+    public function view(User $user, KategoriAset $kategoriAset): bool
     {
-        return $user->hasAnyRole(['Admin', 'Teknisi', 'Viewer']);
+        return $user->hasUnitPermission('master.kategori.manage') || $user->hasUnitPermission('aset.view');
     }
 
     public function create(User $user): bool
     {
-        return $user->hasRole('Admin');
+        return $user->hasUnitPermission('master.kategori.manage');
     }
 
-    public function update(User $user, KategoriAset $model): bool
+    public function update(User $user, KategoriAset $kategoriAset): bool
     {
-        return $user->hasRole('Admin');
+        return $user->hasUnitPermission('master.kategori.manage');
     }
 
-    public function delete(User $user, KategoriAset $model): bool
+    public function delete(User $user, KategoriAset $kategoriAset): bool
     {
-        return $user->hasRole('Admin');
+        return $user->hasUnitPermission('master.kategori.manage');
     }
 }

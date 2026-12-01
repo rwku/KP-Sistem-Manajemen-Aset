@@ -7,6 +7,8 @@ use App\Filament\Resources\AssetResource\RelationManagers;
 use App\Models\Asset;
 use App\Models\AssetStatusLog;
 use App\Models\PeminjamanAset;
+use App\Models\Satker;
+use App\Models\User;
 use App\Services\AssetExportService;
 use Filament\Actions\Action as TableAction;
 use Filament\Actions\BulkAction;
@@ -76,6 +78,33 @@ class AssetResource extends Resource
                                 ->label('Lokasi')
                                 ->relationship('lokasi', 'nama_lokasi', fn (Builder $query) => $query->where('is_aktif', true))
                                 ->searchable()->preload()->required(),
+                            Select::make('satker_id')
+                                ->label('Satker / Unit Pemilik')
+                                ->relationship('satker', 'nama_satker', function (Builder $query): Builder {
+                                    $query->where('is_active', true);
+                                    $user = Auth::user();
+                                    if ($user instanceof User) {
+                                        $allowed = $user->accessibleSatkerIds('aset.create') ?? $user->accessibleSatkerIds('aset.update');
+                                        if ($allowed !== null) {
+                                            $query->whereIn('id', $allowed);
+                                        }
+                                    }
+
+                                    return $query;
+                                })
+                                ->getOptionLabelFromRecordUsing(fn (Satker $record): string => $record->label_lengkap)
+                                ->default(function (): ?int {
+                                    $user = Auth::user();
+                                    if (! ($user instanceof User)) {
+                                        return null;
+                                    }
+                                    $allowed = $user->accessibleSatkerIds('aset.create');
+
+                                    return (is_array($allowed) && count($allowed) === 1) ? $allowed[0] : null;
+                                })
+                                ->searchable()
+                                ->preload()
+                                ->nullable(),
                             TextInput::make('merk')->label('Merk / Brand')->maxLength(50),
                             TextInput::make('model')->label('Model / Tipe')->maxLength(50),
                             TextInput::make('nomor_seri')->label('Nomor Seri')->maxLength(100),
@@ -174,6 +203,14 @@ class AssetResource extends Resource
                     ->label('Kategori')->badge()->color('gray')->searchable()->toggleable(),
                 Tables\Columns\TextColumn::make('lokasi.nama_lokasi')
                     ->label('Lokasi')->searchable()->icon('heroicon-m-map-pin')->toggleable(),
+                Tables\Columns\TextColumn::make('satker.kode_satker')
+                    ->label('Satker')
+                    ->badge()
+                    ->color('info')
+                    ->tooltip(fn (Asset $record): ?string => $record->satker?->nama_satker)
+                    ->placeholder('—')
+                    ->searchable()
+                    ->toggleable(),
                 Tables\Columns\TextColumn::make('status')
                     ->label('Status')->badge()
                     ->color(fn (string $state): string => match ($state) {
@@ -255,12 +292,15 @@ class AssetResource extends Resource
                     ->relationship('kategori', 'nama_kategori'),
                 Tables\Filters\SelectFilter::make('lokasi_id')->label('Lokasi')
                     ->relationship('lokasi', 'nama_lokasi'),
+                Tables\Filters\SelectFilter::make('satker_id')->label('Satker / Unit')
+                    ->relationship('satker', 'nama_satker'),
                 Tables\Filters\TrashedFilter::make(),
             ])
             ->actions([
                 TableAction::make('ubah_status')
                     ->label('Ubah Status')
                     ->icon('heroicon-o-arrow-path')->color('warning')
+                    ->visible(fn (Asset $record): bool => (bool) Auth::user()?->hasUnitPermission('aset.update', $record->satker_id))
                     ->form([
                         Select::make('status_baru')->label('Status Baru')
                             ->options(['Baik' => '✅ Baik', 'Rusak' => '❌ Rusak', 'Hilang' => '⚠️ Hilang', 'Diperbaiki' => '🔧 Diperbaiki', 'Dihapuskan' => '🗑️ Dihapuskan'])
@@ -291,7 +331,9 @@ class AssetResource extends Resource
                     ->label('Pinjam')
                     ->icon('heroicon-o-hand-raised')
                     ->color('info')
-                    ->visible(fn (Asset $record): bool => $record->status_penggunaan === 'Tersedia' && $record->status === 'Baik')
+                    ->visible(fn (Asset $record): bool => $record->status_penggunaan === 'Tersedia'
+                        && $record->status === 'Baik'
+                        && (bool) Auth::user()?->hasUnitPermission('peminjaman.create', $record->satker_id))
                     ->form([
                         Select::make('peminjam_id')
                             ->label('Peminjam (Pengguna Sistem)')
@@ -364,7 +406,8 @@ class AssetResource extends Resource
                     ->label('Kembalikan')
                     ->icon('heroicon-o-arrow-left-on-rectangle')
                     ->color('success')
-                    ->visible(fn (Asset $record): bool => $record->status_penggunaan === 'Sedang Digunakan')
+                    ->visible(fn (Asset $record): bool => $record->status_penggunaan === 'Sedang Digunakan'
+                        && (bool) Auth::user()?->hasUnitPermission('peminjaman.update', $record->satker_id))
                     ->form([
                         DatePicker::make('tanggal_kembali')
                             ->label('Tanggal Pengembalian')
@@ -408,6 +451,7 @@ class AssetResource extends Resource
                         ->label('Export Terpilih (PDF)')
                         ->icon('heroicon-o-document-text')
                         ->color('danger')
+                        ->visible(fn (): bool => (bool) Auth::user()?->hasUnitPermission('aset.export'))
                         ->action(function (Collection $records, AssetExportService $service) {
                             return $service->exportPdf($records, [
                                 'kategori' => 'Aset Terpilih ('.count($records).' item)',
@@ -420,30 +464,7 @@ class AssetResource extends Resource
                         ->label('Export Terpilih (Excel)')
                         ->icon('heroicon-o-table-cells')
                         ->color('success')
-                        ->action(function (Collection $records, AssetExportService $service) {
-                            return $service->exportExcel($records, [
-                                'kategori' => 'Aset Terpilih ('.count($records).' item)',
-                                'lokasi' => 'Aset Terpilih',
-                                'status' => 'Aset Terpilih',
-                                'periode' => '-',
-                            ]);
-                        }),
-                    BulkAction::make('export_terpilih_pdf')
-                        ->label('Export Terpilih (PDF)')
-                        ->icon('heroicon-o-document-text')
-                        ->color('danger')
-                        ->action(function (Collection $records, AssetExportService $service) {
-                            return $service->exportPdf($records, [
-                                'kategori' => 'Aset Terpilih ('.count($records).' item)',
-                                'lokasi' => 'Aset Terpilih',
-                                'status' => 'Aset Terpilih',
-                                'periode' => '-',
-                            ], download: true);
-                        }),
-                    BulkAction::make('export_terpilih_excel')
-                        ->label('Export Terpilih (Excel)')
-                        ->icon('heroicon-o-table-cells')
-                        ->color('success')
+                        ->visible(fn (): bool => (bool) Auth::user()?->hasUnitPermission('aset.export'))
                         ->action(function (Collection $records, AssetExportService $service) {
                             return $service->exportExcel($records, [
                                 'kategori' => 'Aset Terpilih ('.count($records).' item)',
@@ -475,9 +496,27 @@ class AssetResource extends Resource
         ];
     }
 
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery();
+        $user = Auth::user();
+
+        if ($user instanceof User) {
+            $accessibleSatkerIds = $user->accessibleSatkerIds('aset.view');
+            if ($accessibleSatkerIds !== null) {
+                $query->where(function (Builder $q) use ($accessibleSatkerIds): void {
+                    $q->whereIn('satker_id', $accessibleSatkerIds)
+                        ->orWhereNull('satker_id');
+                });
+            }
+        }
+
+        return $query;
+    }
+
     public static function getNavigationBadge(): ?string
     {
-        return static::getModel()::count();
+        return (string) static::getEloquentQuery()->count();
     }
 
     public static function getNavigationBadgeColor(): string|array|null

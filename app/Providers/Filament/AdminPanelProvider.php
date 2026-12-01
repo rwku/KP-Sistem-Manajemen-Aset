@@ -2,6 +2,9 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\Auth\Login;
+use App\Filament\Widgets\AssetStatusChart;
+use App\Filament\Widgets\StatsOverviewWidget;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -27,16 +30,16 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            ->login()
+            ->login(Login::class)
             ->brandName('Sistem Manajemen Aset')
             ->brandLogoHeight('2rem')
             ->colors([
-                'primary'  => Color::Blue,
-                'gray'     => Color::Slate,
-                'info'     => Color::Sky,
-                'success'  => Color::Emerald,
-                'warning'  => Color::Amber,
-                'danger'   => Color::Rose,
+                'primary' => Color::Blue,
+                'gray' => Color::Slate,
+                'info' => Color::Sky,
+                'success' => Color::Emerald,
+                'warning' => Color::Amber,
+                'danger' => Color::Rose,
             ])
             ->darkMode(true)
             ->sidebarCollapsibleOnDesktop()
@@ -64,8 +67,8 @@ class AdminPanelProvider extends PanelProvider
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([
                 AccountWidget::class,
-                \App\Filament\Widgets\StatsOverviewWidget::class,
-                \App\Filament\Widgets\AssetStatusChart::class,
+                StatsOverviewWidget::class,
+                AssetStatusChart::class,
             ])
             ->middleware([
                 EncryptCookies::class,

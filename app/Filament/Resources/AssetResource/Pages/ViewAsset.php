@@ -35,6 +35,7 @@ class ViewAsset extends ViewRecord
                 ->modalDescription('Ubah tarif penyusutan tahunan (%) atau sesuaikan persentase dan nominal per tahun jika kondisi di lapangan berbeda dengan hasil rumus otomatis.')
                 ->modalWidth('5xl')
                 ->modalSubmitActionLabel('Simpan Penyesuaian')
+                ->visible(fn (): bool => (bool) auth()->user()?->hasUnitPermission('aset.adjust_depreciation', $this->record->satker_id))
                 ->fillForm(function (): array {
                     $record = $this->record;
                     $jadwal = $record->jadwal_depresiasi;
@@ -177,7 +178,8 @@ class ViewAsset extends ViewRecord
                 ->requiresConfirmation()
                 ->modalHeading('Reset ke Rumus Depresiasi Otomatis?')
                 ->modalDescription('Semua penyesuaian manual persentase dan nominal per tahun akan dihapus dan dikembalikan ke perhitungan Garis Lurus standar.')
-                ->visible(fn (): bool => (bool) $this->record->is_depresiasi_manual)
+                ->visible(fn (): bool => (bool) $this->record->is_depresiasi_manual
+                    && (bool) auth()->user()?->hasUnitPermission('aset.adjust_depreciation', $this->record->satker_id))
                 ->action(function (): void {
                     $this->record->update([
                         'persen_depresiasi_tahunan' => null,
@@ -241,6 +243,7 @@ class ViewAsset extends ViewRecord
             Section::make('Lokasi & Kategori')->schema([
                 TextEntry::make('kategori.nama_kategori')->label('Kategori')->badge()->color('gray'),
                 TextEntry::make('lokasi.nama_lokasi')->label('Lokasi')->icon('heroicon-m-map-pin'),
+                TextEntry::make('satker.nama_satker')->label('Satker / Unit')->badge()->color('info')->placeholder('—'),
                 TextEntry::make('pengguna.name')->label('Pengguna / PIC')->placeholder('—'),
                 TextEntry::make('nomor_seri')->label('Nomor Seri')->placeholder('—'),
             ])->columns(2),

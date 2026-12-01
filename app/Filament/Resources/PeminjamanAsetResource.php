@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\PeminjamanAsetResource\Pages;
 use App\Models\PeminjamanAset;
+use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -20,6 +21,7 @@ use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Auth;
 
 class PeminjamanAsetResource extends Resource
 {
@@ -204,9 +206,26 @@ class PeminjamanAsetResource extends Resource
         ];
     }
 
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery();
+        $user = Auth::user();
+
+        if ($user instanceof User) {
+            $accessibleSatkerIds = $user->accessibleSatkerIds('peminjaman.view');
+            if ($accessibleSatkerIds !== null) {
+                $query->whereHas('asset', function (Builder $q) use ($accessibleSatkerIds): void {
+                    $q->whereIn('satker_id', $accessibleSatkerIds)->orWhereNull('satker_id');
+                });
+            }
+        }
+
+        return $query;
+    }
+
     public static function getNavigationBadge(): ?string
     {
-        $count = static::getModel()::where('status', 'Sedang Digunakan')->count();
+        $count = static::getEloquentQuery()->where('status', 'Sedang Digunakan')->count();
 
         return $count > 0 ? (string) $count : null;
     }

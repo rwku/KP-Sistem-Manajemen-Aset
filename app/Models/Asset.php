@@ -20,6 +20,7 @@ class Asset extends Model
         'nama_aset',
         'kategori_id',
         'lokasi_id',
+        'satker_id',
         'merk',
         'model',
         'nomor_seri',
@@ -55,6 +56,11 @@ class Asset extends Model
     public function lokasi(): BelongsTo
     {
         return $this->belongsTo(LokasiAset::class, 'lokasi_id');
+    }
+
+    public function satker(): BelongsTo
+    {
+        return $this->belongsTo(Satker::class, 'satker_id');
     }
 
     public function pengguna(): BelongsTo

@@ -4,8 +4,11 @@ namespace App\Filament\Widgets;
 
 use App\Models\Asset;
 use App\Models\MaintenanceLog;
+use App\Models\User;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Auth;
 
 class StatsOverviewWidget extends BaseWidget
 {
@@ -13,14 +16,34 @@ class StatsOverviewWidget extends BaseWidget
 
     protected function getStats(): array
     {
-        $totalAset      = Asset::count();
-        $asetBaik       = Asset::where('status', 'Baik')->count();
-        $asetRusak      = Asset::where('status', 'Rusak')->count();
-        $asetHilang     = Asset::where('status', 'Hilang')->count();
-        $asetDiperbaiki = Asset::where('status', 'Diperbaiki')->count();
-        $maintenancePending  = MaintenanceLog::where('status_hasil', 'Pending')->count();
-        $maintenanceProses   = MaintenanceLog::where('status_hasil', 'Proses')->count();
-        $totalBiayaMaintenance = MaintenanceLog::where('status_hasil', 'Selesai')->sum('biaya');
+        $assetQuery = Asset::query();
+        $maintenanceQuery = MaintenanceLog::query();
+        $user = Auth::user();
+
+        if ($user instanceof User) {
+            $assetSatkers = $user->accessibleSatkerIds('aset.view');
+            if ($assetSatkers !== null) {
+                $assetQuery->where(function (Builder $q) use ($assetSatkers): void {
+                    $q->whereIn('satker_id', $assetSatkers)->orWhereNull('satker_id');
+                });
+            }
+
+            $maintSatkers = $user->accessibleSatkerIds('maintenance.view');
+            if ($maintSatkers !== null) {
+                $maintenanceQuery->whereHas('asset', function (Builder $q) use ($maintSatkers): void {
+                    $q->whereIn('satker_id', $maintSatkers)->orWhereNull('satker_id');
+                });
+            }
+        }
+
+        $totalAset = (clone $assetQuery)->count();
+        $asetBaik = (clone $assetQuery)->where('status', 'Baik')->count();
+        $asetRusak = (clone $assetQuery)->where('status', 'Rusak')->count();
+        $asetHilang = (clone $assetQuery)->where('status', 'Hilang')->count();
+        $asetDiperbaiki = (clone $assetQuery)->where('status', 'Diperbaiki')->count();
+        $maintenancePending = (clone $maintenanceQuery)->where('status_hasil', 'Pending')->count();
+        $maintenanceProses = (clone $maintenanceQuery)->where('status_hasil', 'Proses')->count();
+        $totalBiayaMaintenance = (clone $maintenanceQuery)->where('status_hasil', 'Selesai')->sum('biaya');
 
         return [
             Stat::make('Total Aset', $totalAset)
@@ -44,12 +67,10 @@ class StatsOverviewWidget extends BaseWidget
                 ->descriptionIcon('heroicon-m-wrench-screwdriver')
                 ->color('warning'),
 
-            Stat::make('Total Biaya Maintenance', 'Rp ' . number_format($totalBiayaMaintenance, 0, ',', '.'))
+            Stat::make('Total Biaya Maintenance', 'Rp '.number_format($totalBiayaMaintenance, 0, ',', '.'))
                 ->description('Akumulasi biaya servis selesai')
                 ->descriptionIcon('heroicon-m-banknotes')
                 ->color('info'),
         ];
     }
 }
-
-

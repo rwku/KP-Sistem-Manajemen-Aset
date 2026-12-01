@@ -9,36 +9,36 @@ class MaintenanceLogPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->hasAnyRole(['Admin', 'Teknisi', 'Viewer']);
+        return $user->hasUnitPermission('maintenance.view');
     }
 
-    public function view(User $user, MaintenanceLog $log): bool
+    public function view(User $user, MaintenanceLog $maintenanceLog): bool
     {
-        return $user->hasAnyRole(['Admin', 'Teknisi', 'Viewer']);
+        return $user->hasUnitPermission('maintenance.view', $maintenanceLog->asset?->satker_id);
     }
 
     public function create(User $user): bool
     {
-        return $user->hasAnyRole(['Admin', 'Teknisi']);
+        return $user->hasUnitPermission('maintenance.create');
     }
 
-    public function update(User $user, MaintenanceLog $log): bool
+    public function update(User $user, MaintenanceLog $maintenanceLog): bool
     {
-        return $user->hasAnyRole(['Admin', 'Teknisi']);
+        return $user->hasUnitPermission('maintenance.update', $maintenanceLog->asset?->satker_id);
     }
 
-    public function delete(User $user, MaintenanceLog $log): bool
+    public function delete(User $user, MaintenanceLog $maintenanceLog): bool
     {
-        return $user->hasRole('Admin');
+        return $user->hasUnitPermission('maintenance.delete', $maintenanceLog->asset?->satker_id);
     }
 
-    public function restore(User $user, MaintenanceLog $log): bool
+    public function restore(User $user, MaintenanceLog $maintenanceLog): bool
     {
-        return $user->hasRole('Admin');
+        return $user->hasUnitPermission('maintenance.delete', $maintenanceLog->asset?->satker_id);
     }
 
-    public function forceDelete(User $user, MaintenanceLog $log): bool
+    public function forceDelete(User $user, MaintenanceLog $maintenanceLog): bool
     {
-        return $user->hasRole('Admin');
+        return $user->hasUnitPermission('maintenance.delete', $maintenanceLog->asset?->satker_id);
     }
 }

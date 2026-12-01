@@ -1,0 +1,29 @@
+<?php
+
+namespace App\Filament\Resources\RoleResource\Pages;
+
+use App\Filament\Resources\RoleResource;
+use Filament\Resources\Pages\CreateRecord;
+use Spatie\Permission\PermissionRegistrar;
+
+class CreateRole extends CreateRecord
+{
+    protected static string $resource = RoleResource::class;
+
+    protected function mutateFormDataBeforeCreate(array $data): array
+    {
+        $data['guard_name'] = 'web';
+
+        return $data;
+    }
+
+    protected function afterCreate(): void
+    {
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+    }
+
+    protected function getRedirectUrl(): string
+    {
+        return $this->getResource()::getUrl('index');
+    }
+}

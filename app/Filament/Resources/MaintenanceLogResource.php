@@ -4,10 +4,11 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\MaintenanceLogResource\Pages;
 use App\Models\MaintenanceLog;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\EditAction;
-use Filament\Actions\DeleteBulkAction;
+use App\Models\User;
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -17,16 +18,23 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 
 class MaintenanceLogResource extends Resource
 {
     protected static ?string $model = MaintenanceLog::class;
+
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-wrench-screwdriver';
+
     protected static ?string $navigationLabel = 'Log Maintenance';
+
     protected static string|\UnitEnum|null $navigationGroup = 'Maintenance';
+
     protected static ?string $modelLabel = 'Log Maintenance';
+
     protected static ?string $pluralModelLabel = 'Log Maintenance';
+
     protected static ?int $navigationSort = 1;
 
     public static function form(Schema $schema): Schema
@@ -50,7 +58,7 @@ class MaintenanceLogResource extends Resource
                     ->options(['Preventif' => 'Preventif (Rutin)', 'Korektif' => 'Korektif (Perbaikan)', 'Penggantian Part' => 'Penggantian Part'])
                     ->default('Korektif')->required()->native(false),
                 Select::make('status_hasil')->label('Status')
-                    ->options(['Proses' => '🔄 Sedang Proses', 'Selesai' => '✅ Selesai', 'Pending' => '⏳ Pending', 'Gagal' => '❌ Gagal'])
+                    ->options(['Proses' => 'Sedang Proses', 'Selesai' => 'Selesai', 'Pending' => 'Pending', 'Gagal' => 'Gagal'])
                     ->default('Proses')->required()->native(false),
             ])->columns(2),
             Section::make('Kerusakan & Biaya')->schema([
@@ -69,6 +77,9 @@ class MaintenanceLogResource extends Resource
     {
         return $table
             ->columns([
+                Tables\Columns\TextColumn::make('index')
+                    ->label('No.')
+                    ->rowIndex(),
                 Tables\Columns\TextColumn::make('asset.kode_aset')
                     ->label('Kode Aset')->badge()->color('primary')->searchable()->sortable(),
                 Tables\Columns\TextColumn::make('asset.nama_aset')
@@ -78,10 +89,10 @@ class MaintenanceLogResource extends Resource
                 Tables\Columns\TextColumn::make('nama_teknisi')->label('Teknisi')->searchable(),
                 Tables\Columns\TextColumn::make('jenis_maintenance')->label('Jenis')->badge()
                     ->color(fn (string $state): string => match ($state) {
-                        'Preventif'        => 'success',
-                        'Korektif'         => 'danger',
+                        'Preventif' => 'success',
+                        'Korektif' => 'danger',
                         'Penggantian Part' => 'warning',
-                        default            => 'gray',
+                        default => 'gray',
                     }),
                 Tables\Columns\TextColumn::make('deskripsi_kerusakan')->label('Kerusakan')
                     ->limit(40)->tooltip(fn ($record) => $record->deskripsi_kerusakan),
@@ -90,9 +101,9 @@ class MaintenanceLogResource extends Resource
                     ->color(fn (string $state): string => match ($state) {
                         'Selesai' => 'success',
                         'Pending' => 'warning',
-                        'Gagal'   => 'danger',
-                        'Proses'  => 'info',
-                        default   => 'gray',
+                        'Gagal' => 'danger',
+                        'Proses' => 'info',
+                        default => 'gray',
                     }),
             ])
             ->defaultSort('tanggal_servis', 'desc')
@@ -114,15 +125,34 @@ class MaintenanceLogResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index'  => Pages\ListMaintenanceLogs::route('/'),
+            'index' => Pages\ListMaintenanceLogs::route('/'),
             'create' => Pages\CreateMaintenanceLog::route('/create'),
-            'edit'   => Pages\EditMaintenanceLog::route('/{record}/edit'),
+            'edit' => Pages\EditMaintenanceLog::route('/{record}/edit'),
         ];
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery();
+        $user = Auth::user();
+
+        if ($user instanceof User) {
+            $accessibleSatkerIds = $user->accessibleSatkerIds('maintenance.view');
+            if ($accessibleSatkerIds !== null) {
+                $query->whereHas('asset', function (Builder $q) use ($accessibleSatkerIds): void {
+                    $q->whereIn('satker_id', $accessibleSatkerIds)->orWhereNull('satker_id');
+                });
+            }
+        }
+
+        return $query;
     }
 
     public static function getNavigationBadge(): ?string
     {
-        return static::getModel()::where('status_hasil', 'Pending')->count() ?: null;
+        $count = static::getEloquentQuery()->where('status_hasil', 'Pending')->count();
+
+        return $count > 0 ? (string) $count : null;
     }
 
     public static function getNavigationBadgeColor(): string|array|null

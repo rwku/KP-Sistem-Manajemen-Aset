@@ -9,26 +9,26 @@ class LokasiAsetPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->hasAnyRole(['Admin', 'Teknisi', 'Viewer']);
+        return $user->hasUnitPermission('master.lokasi.manage') || $user->hasUnitPermission('aset.view');
     }
 
-    public function view(User $user, LokasiAset $model): bool
+    public function view(User $user, LokasiAset $lokasiAset): bool
     {
-        return $user->hasAnyRole(['Admin', 'Teknisi', 'Viewer']);
+        return $user->hasUnitPermission('master.lokasi.manage') || $user->hasUnitPermission('aset.view');
     }
 
     public function create(User $user): bool
     {
-        return $user->hasRole('Admin');
+        return $user->hasUnitPermission('master.lokasi.manage');
     }
 
-    public function update(User $user, LokasiAset $model): bool
+    public function update(User $user, LokasiAset $lokasiAset): bool
     {
-        return $user->hasRole('Admin');
+        return $user->hasUnitPermission('master.lokasi.manage');
     }
 
-    public function delete(User $user, LokasiAset $model): bool
+    public function delete(User $user, LokasiAset $lokasiAset): bool
     {
-        return $user->hasRole('Admin');
+        return $user->hasUnitPermission('master.lokasi.manage');
     }
 }

@@ -26,6 +26,7 @@ class ListAssets extends ListRecords
                 ->label('Export Laporan')
                 ->icon('heroicon-o-arrow-down-tray')
                 ->color('success')
+                ->visible(fn (): bool => (bool) auth()->user()?->hasUnitPermission('aset.export'))
                 ->modalHeading('Export Laporan Aset')
                 ->modalDescription('Pilih format dokumen dan filter data aset yang ingin diexport.')
                 ->modalSubmitActionLabel('Download Laporan')
