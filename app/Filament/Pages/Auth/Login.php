@@ -26,7 +26,7 @@ class Login extends BaseLogin
 
     public function getMaxWidth(): Width|string|null
     {
-        return Width::FiveExtraLarge;
+        return Width::Full;
     }
 
     public function getTitle(): string|Htmlable
@@ -49,7 +49,6 @@ class Login extends BaseLogin
         return TextInput::make('email')
             ->label('Username atau Email')
             ->placeholder('admin atau nama@kp.ac.id')
-            ->prefixIcon('heroicon-o-user')
             ->required()
             ->autocomplete('username')
             ->autofocus();
@@ -59,8 +58,7 @@ class Login extends BaseLogin
     {
         return TextInput::make('password')
             ->label('Kata Sandi')
-            ->placeholder('Masukkan kata sandi Anda')
-            ->prefixIcon('heroicon-o-lock-closed')
+            ->placeholder('Masukkan kata sandi')
             ->hint(filament()->hasPasswordReset() ? new HtmlString(Blade::render('<x-filament::link :href="filament()->getRequestPasswordResetUrl()" tabindex="-1"> {{ __(\'filament-panels::auth/pages/login.actions.request_password_reset.label\') }}</x-filament::link>')) : null)
             ->password()
             ->revealable(filament()->arePasswordsRevealable())
@@ -71,8 +69,7 @@ class Login extends BaseLogin
     protected function getAuthenticateFormAction(): Action
     {
         return Action::make('authenticate')
-            ->label('Masuk ke Dashboard')
-            ->icon('heroicon-m-arrow-right-end-on-rectangle')
+            ->label('Masuk')
             ->submit('authenticate');
     }
 

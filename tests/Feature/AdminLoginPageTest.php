@@ -21,17 +21,16 @@ class AdminLoginPageTest extends TestCase
         Filament::setCurrentPanel(Filament::getPanel('admin'));
     }
 
-    public function test_login_page_renders_polished_split_layout(): void
+    public function test_login_page_renders_clean_editorial_split_layout(): void
     {
         $response = $this->get('/admin/login');
 
         $response->assertSuccessful();
         $response->assertSee('Sistem Manajemen Aset');
-        $response->assertSee('Selamat Datang Kembali');
-        $response->assertSee('Portal Akses Internal');
-        $response->assertSee('Masuk ke Dashboard');
+        $response->assertSee('Universitas Darma Persada');
         $response->assertSee('Username atau Email');
-        $response->assertSee('sma-login-card');
+        $response->assertSee('sma-auth');
+        $response->assertSee('sma-spec-list');
     }
 
     public function test_user_can_authenticate_with_email_via_custom_login_page(): void
