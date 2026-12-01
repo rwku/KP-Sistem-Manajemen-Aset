@@ -4,6 +4,11 @@ namespace App\Providers\Filament;
 
 use App\Filament\Pages\Auth\Login;
 use App\Filament\Widgets\AssetStatusChart;
+use App\Filament\Widgets\AssetValuationByCategoryChart;
+use App\Filament\Widgets\DashboardHeaderWidget;
+use App\Filament\Widgets\MaintenanceTerbaruWidget;
+use App\Filament\Widgets\PeminjamanAktifWidget;
+use App\Filament\Widgets\RingkasanSatkerDepresiasiWidget;
 use App\Filament\Widgets\StatsOverviewWidget;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -14,7 +19,6 @@ use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
-use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -66,9 +70,13 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([
-                AccountWidget::class,
+                DashboardHeaderWidget::class,
                 StatsOverviewWidget::class,
                 AssetStatusChart::class,
+                AssetValuationByCategoryChart::class,
+                PeminjamanAktifWidget::class,
+                MaintenanceTerbaruWidget::class,
+                RingkasanSatkerDepresiasiWidget::class,
             ])
             ->middleware([
                 EncryptCookies::class,
