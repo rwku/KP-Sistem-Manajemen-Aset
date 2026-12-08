@@ -120,16 +120,23 @@ SESSION_DRIVER=database
 CACHE_STORE=database
 QUEUE_CONNECTION=database
 
-# Konfigurasi SMTP (wajib diisi agar email OTP registrasi terkirim)
+# Konfigurasi SMTP Gmail (sementara untuk demo pengiriman kode OTP registrasi)
+# Gunakan Google App Password 16 karakter (bukan password login Gmail biasa)
 MAIL_MAILER=smtp
-MAIL_HOST=smtp.domain-kampus.ac.id
-MAIL_PORT=587
-MAIL_USERNAME=noreply@unsada.ac.id
-MAIL_PASSWORD=password_smtp_anda
-MAIL_ENCRYPTION=tls
-MAIL_FROM_ADDRESS="noreply@unsada.ac.id"
+MAIL_SCHEME=smtps
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=465
+MAIL_USERNAME=email-gmail-pengirim@gmail.com
+MAIL_PASSWORD=16_karakter_app_password_gmail
+MAIL_FROM_ADDRESS="email-gmail-pengirim@gmail.com"
 MAIL_FROM_NAME="${APP_NAME}"
 ```
+
+> **Catatan SMTP Gmail (Demo Sementara):**
+> 1. Buat **App Password** di https://myaccount.google.com/apppasswords (memerlukan Verifikasi 2 Langkah aktif), lalu masukkan 16 karakter tanpa spasi ke `MAIL_PASSWORD` langsung di file `.env` server (**jangan pernah** commit App Password ke GitHub).
+> 2. Pastikan `MAIL_FROM_ADDRESS` sama dengan `MAIL_USERNAME`.
+> 3. Jika server hosting memblokir port `465`, ubah menjadi `MAIL_SCHEME=smtp` dan `MAIL_PORT=587` (STARTTLS).
+> 4. Setelah demo selesai, bagian `MAIL_*` dapat diganti kapan saja ke SMTP resmi kampus tanpa mengubah kode (cukup edit `.env` lalu jalankan `php artisan config:clear && php artisan optimize`).
 
 > **Catatan HTTPS:** Aplikasi sudah dikonfigurasi dengan `trustProxies(at: '*')` dan otomatis memaksa skema `https://` di production saat `APP_URL` diawali `https://`.
 
