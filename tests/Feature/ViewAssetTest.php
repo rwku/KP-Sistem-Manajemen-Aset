@@ -28,7 +28,7 @@ class ViewAssetTest extends TestCase
         $asset = Asset::first();
         $asset->update(['foto' => $path]);
 
-        $response = $this->actingAs($admin)->get('/admin/assets/' . $asset->getKey());
+        $response = $this->actingAs($admin)->get('/admin/assets/'.$asset->getKey());
         $response->assertSuccessful();
 
         file_put_contents(base_path('storage/logs/view_asset_rendered.html'), $response->getContent());

@@ -299,13 +299,14 @@ class AssetExportService
             'statusCounts' => $statusCounts,
             'printedBy' => Auth::user()?->name ?? 'Administrator',
             'printedAt' => now()->translatedFormat('d F Y H:i').' WIB',
+            'logoDataUri' => $this->getUnsadaLogoDataUri(),
         ];
 
         $pdf = Pdf::loadView('reports.asset-report-pdf', $data)
             ->setPaper('a4', 'landscape')
             ->setOptions([
                 'isHtml5ParserEnabled' => true,
-                'isRemoteEnabled' => true,
+                'isRemoteEnabled' => false,
                 'defaultFont' => 'sans-serif',
             ]);
 
@@ -327,5 +328,26 @@ class AssetExportService
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="'.$filename.'"',
         ]);
+    }
+
+    /**
+     * Membaca logo resmi UNSADA dari penyimpanan lokal sebagai Base64 Data URI
+     * agar proses render PDF berjalan 100% offline tanpa koneksi internet.
+     */
+    public function getUnsadaLogoDataUri(): ?string
+    {
+        $logoPath = public_path('images/logo-unsada.png');
+
+        if (! is_file($logoPath)) {
+            return null;
+        }
+
+        $contents = file_get_contents($logoPath);
+
+        if ($contents === false) {
+            return null;
+        }
+
+        return 'data:image/png;base64,'.base64_encode($contents);
     }
 }

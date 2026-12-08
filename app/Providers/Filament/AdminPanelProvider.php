@@ -3,6 +3,8 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Pages\Auth\Login;
+use App\Filament\Pages\Auth\Register;
+use App\Filament\Pages\Auth\VerifyOtp;
 use App\Filament\Widgets\AssetStatusChart;
 use App\Filament\Widgets\AssetValuationByCategoryChart;
 use App\Filament\Widgets\DashboardHeaderWidget;
@@ -24,6 +26,7 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 class AdminPanelProvider extends PanelProvider
@@ -35,6 +38,10 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login(Login::class)
+            ->registration(Register::class)
+            ->routes(function (): void {
+                Route::get('/verify-otp', VerifyOtp::class)->name('auth.verify-otp');
+            })
             ->brandName('Sistem Manajemen Aset')
             ->brandLogoHeight('2rem')
             ->colors([

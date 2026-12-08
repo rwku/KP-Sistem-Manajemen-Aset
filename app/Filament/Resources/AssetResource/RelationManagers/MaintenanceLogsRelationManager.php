@@ -2,11 +2,11 @@
 
 namespace App\Filament\Resources\AssetResource\RelationManagers;
 
+use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
-use Filament\Actions\EditAction;
 use Filament\Actions\DeleteBulkAction;
-use Filament\Actions\BulkActionGroup;
+use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Auth;
 class MaintenanceLogsRelationManager extends RelationManager
 {
     protected static string $relationship = 'maintenanceLogs';
+
     protected static ?string $title = 'Riwayat Maintenance';
 
     public function form(Schema $schema): Schema
@@ -60,16 +61,19 @@ class MaintenanceLogsRelationManager extends RelationManager
         return $table
             ->recordTitleAttribute('deskripsi_kerusakan')
             ->columns([
+                Tables\Columns\TextColumn::make('index')
+                    ->label('No.')
+                    ->rowIndex(),
                 Tables\Columns\TextColumn::make('tanggal_servis')->label('Tgl Servis')
                     ->date('d/m/Y')->sortable(),
                 Tables\Columns\TextColumn::make('nama_teknisi')->label('Teknisi')->searchable(),
                 Tables\Columns\TextColumn::make('vendor')->label('Vendor')->placeholder('—'),
                 Tables\Columns\TextColumn::make('jenis_maintenance')->label('Jenis')->badge()
                     ->color(fn (string $state): string => match ($state) {
-                        'Preventif'        => 'success',
-                        'Korektif'         => 'danger',
+                        'Preventif' => 'success',
+                        'Korektif' => 'danger',
                         'Penggantian Part' => 'warning',
-                        default            => 'gray',
+                        default => 'gray',
                     }),
                 Tables\Columns\TextColumn::make('deskripsi_kerusakan')->label('Kerusakan')
                     ->limit(40)->tooltip(fn ($record) => $record->deskripsi_kerusakan),
@@ -78,9 +82,9 @@ class MaintenanceLogsRelationManager extends RelationManager
                     ->color(fn (string $state): string => match ($state) {
                         'Selesai' => 'success',
                         'Pending' => 'warning',
-                        'Gagal'   => 'danger',
-                        'Proses'  => 'info',
-                        default   => 'gray',
+                        'Gagal' => 'danger',
+                        'Proses' => 'info',
+                        default => 'gray',
                     }),
             ])
             ->defaultSort('tanggal_servis', 'desc')

@@ -15,6 +15,3 @@ class EditKategoriAset extends EditRecord
         return [Actions\DeleteAction::make()];
     }
 }
-
-
-

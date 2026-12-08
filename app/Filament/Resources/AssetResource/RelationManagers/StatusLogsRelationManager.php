@@ -10,6 +10,7 @@ use Filament\Tables\Table;
 class StatusLogsRelationManager extends RelationManager
 {
     protected static string $relationship = 'statusLogs';
+
     protected static ?string $title = 'Riwayat Status';
 
     public function form(Schema $schema): Schema
@@ -22,24 +23,27 @@ class StatusLogsRelationManager extends RelationManager
         return $table
             ->recordTitleAttribute('status_baru')
             ->columns([
+                Tables\Columns\TextColumn::make('index')
+                    ->label('No.')
+                    ->rowIndex(),
                 Tables\Columns\TextColumn::make('changed_at')->label('Waktu')
                     ->dateTime('d/m/Y H:i')->sortable(),
                 Tables\Columns\TextColumn::make('status_lama')->label('Status Sebelumnya')
                     ->badge()->color(fn ($state): string => match ($state) {
-                        'Baik'       => 'success',
-                        'Rusak'      => 'danger',
-                        'Hilang'     => 'warning',
+                        'Baik' => 'success',
+                        'Rusak' => 'danger',
+                        'Hilang' => 'warning',
                         'Diperbaiki' => 'info',
-                        default      => 'gray',
+                        default => 'gray',
                     })->default('—'),
                 Tables\Columns\TextColumn::make('status_baru')->label('Status Baru')
                     ->badge()->color(fn (string $state): string => match ($state) {
-                        'Baik'       => 'success',
-                        'Rusak'      => 'danger',
-                        'Hilang'     => 'warning',
+                        'Baik' => 'success',
+                        'Rusak' => 'danger',
+                        'Hilang' => 'warning',
                         'Diperbaiki' => 'info',
                         'Dihapuskan' => 'gray',
-                        default      => 'gray',
+                        default => 'gray',
                     }),
                 Tables\Columns\TextColumn::make('lokasiLama.nama_lokasi')->label('Lokasi Lama')->placeholder('—'),
                 Tables\Columns\TextColumn::make('lokasiBaru.nama_lokasi')->label('Lokasi Baru')->placeholder('—'),

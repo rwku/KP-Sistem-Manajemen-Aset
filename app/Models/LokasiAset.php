@@ -31,6 +31,7 @@ class LokasiAset extends Model
     public function getNamaLengkapAttribute(): string
     {
         $parts = array_filter([$this->gedung, $this->lantai, $this->ruangan, $this->nama_lokasi]);
+
         return implode(' - ', $parts);
     }
 }

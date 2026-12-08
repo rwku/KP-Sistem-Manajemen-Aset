@@ -31,6 +31,24 @@ class AdminLoginPageTest extends TestCase
         $response->assertSee('Username atau Email');
         $response->assertSee('sma-auth');
         $response->assertSee('sma-spec-list');
+        $response->assertSee('Portal UPT-IJK');
+        $response->assertSee(config('app.portal_url'));
+    }
+
+    public function test_root_url_redirects_guest_to_admin_login(): void
+    {
+        $response = $this->get('/');
+
+        $response->assertRedirect(route('filament.admin.auth.login'));
+    }
+
+    public function test_root_url_redirects_authenticated_user_to_admin_dashboard(): void
+    {
+        $admin = User::where('email', 'admin@kp.ac.id')->firstOrFail();
+
+        $response = $this->actingAs($admin)->get('/');
+
+        $response->assertRedirect('/admin');
     }
 
     public function test_user_can_authenticate_with_email_via_custom_login_page(): void

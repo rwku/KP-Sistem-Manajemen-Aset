@@ -80,6 +80,11 @@ class User extends Authenticatable implements FilamentUser
         return $this->hasMany(Asset::class, 'pengguna_id');
     }
 
+    public function emailOtps(): HasMany
+    {
+        return $this->hasMany(EmailOtp::class, 'user_id');
+    }
+
     public function syncSpatieRolesFromAssignments(): void
     {
         $roleNames = $this->activeRoleSatkers()

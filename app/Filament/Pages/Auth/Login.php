@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages\Auth;
 
+use App\Models\EmailOtp;
 use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Auth\Pages\Login as BaseLogin;
@@ -51,7 +52,10 @@ class Login extends BaseLogin
             ->placeholder('admin atau nama@kp.ac.id')
             ->required()
             ->autocomplete('username')
-            ->autofocus();
+            ->autofocus()
+            ->validationMessages([
+                'required' => 'Username atau email wajib diisi.',
+            ]);
     }
 
     protected function getPasswordFormComponent(): Component
@@ -63,7 +67,10 @@ class Login extends BaseLogin
             ->password()
             ->revealable(filament()->arePasswordsRevealable())
             ->autocomplete('current-password')
-            ->required();
+            ->required()
+            ->validationMessages([
+                'required' => 'Kata sandi wajib diisi.',
+            ]);
     }
 
     protected function getAuthenticateFormAction(): Action
@@ -91,6 +98,19 @@ class Login extends BaseLogin
     protected function isUserAllowedToAccessPanel(Authenticatable $user): bool
     {
         if ($user instanceof User && ! $user->isAktif()) {
+            $hasPendingRegistrationOtp = $user->email_verified_at === null
+                && $user->emailOtps()
+                    ->where('purpose', EmailOtp::PURPOSE_REGISTER)
+                    ->exists();
+
+            if ($hasPendingRegistrationOtp) {
+                session(['otp_verification_email' => $user->email]);
+
+                throw ValidationException::withMessages([
+                    'data.email' => 'Email Anda belum diverifikasi dengan kode OTP. Silakan selesaikan verifikasi OTP terlebih dahulu.',
+                ]);
+            }
+
             throw ValidationException::withMessages([
                 'data.email' => 'Akun Anda sedang dinonaktifkan. Hubungi administrator.',
             ]);

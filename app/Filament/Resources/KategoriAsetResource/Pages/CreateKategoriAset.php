@@ -9,6 +9,3 @@ class CreateKategoriAset extends CreateRecord
 {
     protected static string $resource = KategoriAsetResource::class;
 }
-
-
-

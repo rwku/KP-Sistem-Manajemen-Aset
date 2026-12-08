@@ -4,10 +4,10 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\LokasiAsetResource\Pages;
 use App\Models\LokasiAset;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\EditAction;
-use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -20,11 +20,17 @@ use Filament\Tables\Table;
 class LokasiAsetResource extends Resource
 {
     protected static ?string $model = LokasiAset::class;
+
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-map-pin';
+
     protected static ?string $navigationLabel = 'Lokasi Aset';
+
     protected static string|\UnitEnum|null $navigationGroup = 'Master Data';
+
     protected static ?string $modelLabel = 'Lokasi Aset';
+
     protected static ?string $pluralModelLabel = 'Lokasi Aset';
+
     protected static ?int $navigationSort = 2;
 
     public static function form(Schema $schema): Schema
@@ -49,6 +55,9 @@ class LokasiAsetResource extends Resource
     {
         return $table
             ->columns([
+                Tables\Columns\TextColumn::make('index')
+                    ->label('No.')
+                    ->rowIndex(),
                 Tables\Columns\TextColumn::make('kode_lokasi')
                     ->label('Kode')->badge()->color('primary')->searchable()->sortable(),
                 Tables\Columns\TextColumn::make('nama_lokasi')
@@ -77,9 +86,9 @@ class LokasiAsetResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index'  => Pages\ListLokasiAset::route('/'),
+            'index' => Pages\ListLokasiAset::route('/'),
             'create' => Pages\CreateLokasiAset::route('/create'),
-            'edit'   => Pages\EditLokasiAset::route('/{record}/edit'),
+            'edit' => Pages\EditLokasiAset::route('/{record}/edit'),
         ];
     }
 }

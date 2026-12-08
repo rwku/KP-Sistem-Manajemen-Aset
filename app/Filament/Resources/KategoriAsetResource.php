@@ -4,10 +4,10 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\KategoriAsetResource\Pages;
 use App\Models\KategoriAset;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\EditAction;
-use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -20,11 +20,17 @@ use Filament\Tables\Table;
 class KategoriAsetResource extends Resource
 {
     protected static ?string $model = KategoriAset::class;
+
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-tag';
+
     protected static ?string $navigationLabel = 'Kategori Aset';
+
     protected static string|\UnitEnum|null $navigationGroup = 'Master Data';
+
     protected static ?string $modelLabel = 'Kategori Aset';
+
     protected static ?string $pluralModelLabel = 'Kategori Aset';
+
     protected static ?int $navigationSort = 1;
 
     public static function form(Schema $schema): Schema
@@ -54,16 +60,20 @@ class KategoriAsetResource extends Resource
     {
         return $table
             ->columns([
+                Tables\Columns\TextColumn::make('index')
+                    ->label('No.')
+                    ->rowIndex()
+                    ->toggleable(),
                 Tables\Columns\TextColumn::make('kode_kategori')
                     ->label('Kode')->badge()->color('primary')
-                    ->searchable()->sortable(),
+                    ->searchable()->sortable()->toggleable(),
                 Tables\Columns\TextColumn::make('nama_kategori')
-                    ->label('Nama Kategori')->searchable()->sortable(),
+                    ->label('Nama Kategori')->searchable()->sortable()->toggleable(),
                 Tables\Columns\TextColumn::make('assets_count')
                     ->label('Jumlah Aset')->counts('assets')
-                    ->badge()->color('info'),
+                    ->badge()->color('info')->toggleable(),
                 Tables\Columns\IconColumn::make('is_aktif')
-                    ->label('Status')->boolean(),
+                    ->label('Status')->boolean()->toggleable(),
                 Tables\Columns\TextColumn::make('created_at')
                     ->label('Dibuat')->dateTime('d/m/Y')->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
@@ -85,9 +95,9 @@ class KategoriAsetResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index'  => Pages\ListKategoriAset::route('/'),
+            'index' => Pages\ListKategoriAset::route('/'),
             'create' => Pages\CreateKategoriAset::route('/create'),
-            'edit'   => Pages\EditKategoriAset::route('/{record}/edit'),
+            'edit' => Pages\EditKategoriAset::route('/{record}/edit'),
         ];
     }
 }

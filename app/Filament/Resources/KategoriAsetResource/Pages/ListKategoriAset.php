@@ -15,6 +15,3 @@ class ListKategoriAset extends ListRecords
         return [Actions\CreateAction::make()];
     }
 }
-
-
-

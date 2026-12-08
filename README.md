@@ -1,58 +1,298 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Sistem Informasi Manajemen Aset — UPT-IJK UNSADA
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplikasi web **Sistem Informasi Manajemen Aset** untuk **UPT Infrastruktur dan Jaringan Komputer (UPT-IJK), Universitas Darma Persada (UNSADA)**. Dibangun menggunakan **Laravel 13**, **Filament v5**, **Tailwind CSS v4**, dan **DomPDF / OpenSpout**.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Fitur Utama
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- **Inventaris & Manajemen Aset:** Pencatatan detail perangkat, kategori, lokasi, penanggung jawab (PIC), foto/dokumen, serta riwayat perubahan status & mutasi lokasi.
+- **Kalkulasi Depresiasi Otomatis & Penyesuaian:** Perhitungan nilai buku berjalan dan jadwal depresiasi tahunan yang dapat disesuaikan oleh pejabat berwenang (Kepala Satker / Staff Keuangan).
+- **Peminjaman & Pengembalian Aset:** Pelacakan peminjaman perangkat dan pengembalian otomatis.
+- **Log Maintenance:** Pencatatan servis, teknisi, vendor, biaya, dan status hasil pemeliharaan.
+- **Multi-Satker RBAC (Role-Based Access Control):** Hak akses berbasis jabatan dan satuan kerja (`Super Admin`, `Warek`, `Kepala Satker`, `Staff`, `Staff Keuangan`, `Viewer`).
+- **Registrasi & Verifikasi OTP Email:** Pendaftaran pengguna baru dilengkapi verifikasi kode OTP via email sebelum aktivasi akun.
+- **Export Laporan PDF & Excel (100% Offline):** Export PDF berlogo resmi UNSADA (tersemat lokal via Base64 tanpa butuh koneksi internet) dan export spreadsheet `.xlsx`.
+- **Integrasi Portal UPT-IJK:** Halaman root (`/`) otomatis mengarahkan ke `/admin/login` (atau `/admin` jika sudah login) dan menyediakan tombol **← Portal UPT-IJK** menuju aplikasi portal utama.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+---
 
-## Learning Laravel
+## Arsitektur Integrasi dengan Portal UPT-IJK
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+Proyek ini dirancang terpisah dari repositori **Portal Aplikasi UPT-IJK (`portal-ijk`)** agar tiap aplikasi KP mudah di-hosting dan dikelola secara independen:
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+| Aplikasi | Contoh Subdomain Production | Keterangan |
+| :--- | :--- | :--- |
+| **Portal UPT-IJK (`portal-ijk`)** | `https://portal-ijk.unsada.ac.id` | Halaman launcher utama berisi kartu tautan 6 proyek tim KP & layanan kampus |
+| **Sistem Manajemen Aset (`KP`)** | `https://aset.ijk.unsada.ac.id` | Aplikasi ini; terhubung balik ke Portal melalui variabel `.env` `PORTAL_URL` |
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+---
 
-## Agentic Development
+## Persyaratan Server
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+- **PHP:** `>= 8.3`
+- **Ekstensi PHP Wajib:** `bcmath`, `ctype`, `curl`, `dom`, `fileinfo`, `gd` *(wajib untuk render logo PNG pada PDF)*, `intl`, `mbstring`, `openssl`, `pdo_mysql` (atau `pdo_sqlite`), `tokenizer`, `xml`, `zip`
+- **Composer:** `>= 2.x`
+- **Database:** MySQL `>= 8.0` / MariaDB `>= 10.6` (atau SQLite untuk pengujian lokal)
+- **Web Server:** Nginx atau Apache (dengan `mod_rewrite` aktif)
+
+> **Catatan Frontend:** Node.js **tidak wajib** di server produksi karena seluruh asset panel menggunakan asset terkompilasi bawaan Filament (`php artisan filament:assets`).
+
+---
+
+## Panduan Instalasi Lokal (Laragon / Development)
 
 ```bash
-composer require laravel/boost --dev
+# 1. Clone repository
+git clone https://github.com/rwku/KP-Sistem-Manajemen-Aset.git
+cd KP-Sistem-Manajemen-Aset
 
-php artisan boost:install
+# 2. Install dependency PHP
+composer install
+
+# 3. Salin file environment
+cp .env.example .env
+php artisan key:generate
+
+# 4. Sesuaikan konfigurasi database & PORTAL_URL di .env, lalu jalankan migrasi + seeder
+php artisan migrate --seed
+
+# 5. Buat symlink storage & publikasikan asset Filament
+php artisan storage:link
+php artisan filament:assets
+
+# 6. Jalankan server lokal (atau akses via Virtual Host Laragon, misal http://kp.test)
+php artisan serve
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+---
 
-## Contributing
+## Panduan Deploy ke Production / Hosting
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### A. Deploy di VPS (Ubuntu / Debian + Nginx atau Apache)
 
-## Code of Conduct
+#### 1. Clone Repository ke Server
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+cd /var/www
+git clone https://github.com/rwku/KP-Sistem-Manajemen-Aset.git aset-ijk
+cd aset-ijk
+```
 
-## Security Vulnerabilities
+#### 2. Install Dependency Production
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```bash
+composer install --no-dev --optimize-autoloader
+```
 
-## License
+#### 3. Konfigurasi File `.env`
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```bash
+cp .env.example .env
+nano .env
+```
+
+Sesuaikan nilai berikut untuk environment production:
+
+```dotenv
+APP_NAME="Sistem Manajemen Aset UPT-IJK"
+APP_ENV=production
+APP_KEY=
+APP_DEBUG=false
+APP_URL=https://aset.ijk.unsada.ac.id
+APP_TIMEZONE=Asia/Jakarta
+
+# Arahkan ke domain Portal UPT-IJK yang sudah dideploy
+PORTAL_URL=https://portal-ijk.unsada.ac.id
+
+APP_LOCALE=id
+APP_FALLBACK_LOCALE=en
+
+# Database MySQL / MariaDB
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=kp_manajemen_aset
+DB_USERNAME=user_db_anda
+DB_PASSWORD=password_db_anda
+
+SESSION_DRIVER=database
+CACHE_STORE=database
+QUEUE_CONNECTION=database
+
+# Konfigurasi SMTP (wajib diisi agar email OTP registrasi terkirim)
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.domain-kampus.ac.id
+MAIL_PORT=587
+MAIL_USERNAME=noreply@unsada.ac.id
+MAIL_PASSWORD=password_smtp_anda
+MAIL_ENCRYPTION=tls
+MAIL_FROM_ADDRESS="noreply@unsada.ac.id"
+MAIL_FROM_NAME="${APP_NAME}"
+```
+
+> **Catatan HTTPS:** Aplikasi sudah dikonfigurasi dengan `trustProxies(at: '*')` dan otomatis memaksa skema `https://` di production saat `APP_URL` diawali `https://`.
+
+#### 4. Generate Key, Migrasi Database, Seeder & Optimasi
+
+```bash
+php artisan key:generate
+php artisan migrate --force
+```
+
+Jalankan seeder **hanya pada instalasi awal** untuk membuat data Satker, Role, akun default, dan contoh aset:
+
+```bash
+php artisan db:seed --force
+```
+
+> Jika hanya ingin membuat struktur Satker, Role, dan Akun awal tanpa data contoh aset, jalankan seeder secara terpisah:
+> ```bash
+> php artisan db:seed --class=SatkerSeeder --force
+> php artisan db:seed --class=RoleSeeder --force
+> php artisan db:seed --class=UserSeeder --force
+> ```
+
+Lanjutkan dengan publikasi asset, storage symlink, dan cache optimasi:
+
+```bash
+php artisan storage:link
+php artisan filament:assets
+php artisan optimize
+php artisan filament:optimize
+```
+
+#### 5. Atur Hak Akses Folder (Linux)
+
+```bash
+sudo chown -R www-data:www-data /var/www/aset-ijk
+sudo chmod -R 775 /var/www/aset-ijk/storage /var/www/aset-ijk/bootstrap/cache
+```
+
+#### 6. Contoh Konfigurasi Web Server
+
+Pastikan **Document Root** selalu mengarah ke folder **`/public`**, bukan root proyek!
+
+**Nginx (`/etc/nginx/sites-available/aset-ijk.conf`):**
+
+```nginx
+server {
+    listen 80;
+    server_name aset.ijk.unsada.ac.id;
+    root /var/www/aset-ijk/public;
+
+    add_header X-Frame-Options "SAMEORIGIN";
+    add_header X-Content-Type-Options "nosniff";
+
+    index index.php;
+    charset utf-8;
+
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    location = /favicon.ico { access_log off; log_not_found off; }
+    location = /robots.txt  { access_log off; log_not_found off; }
+
+    error_page 404 /index.php;
+
+    location ~ \.php$ {
+        fastcgi_pass unix:/var/run/php/php8.3-fpm.sock;
+        fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+        include fastcgi_params;
+        fastcgi_hide_header X-Powered-By;
+    }
+
+    location ~ /\.(?!well-known).* {
+        deny all;
+    }
+}
+```
+
+Aktifkan konfigurasi Nginx dan SSL (Certbot):
+
+```bash
+sudo ln -s /etc/nginx/sites-available/aset-ijk.conf /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot --nginx -d aset.ijk.unsada.ac.id
+```
+
+**Apache (VirtualHost):**
+
+```apache
+<VirtualHost *:80>
+    ServerName aset.ijk.unsada.ac.id
+    DocumentRoot /var/www/aset-ijk/public
+
+    <Directory /var/www/aset-ijk/public>
+        AllowOverride All
+        Require all granted
+    </Directory>
+</VirtualHost>
+```
+
+---
+
+### B. Deploy di Shared Hosting / cPanel
+
+1. Buat database MySQL dan user di menu **MySQL Databases** cPanel.
+2. Clone / upload proyek ke folder di luar `public_html` (misalnya `/home/user/aset-ijk`) atau langsung ke folder subdomain.
+3. Arahkan **Document Root** subdomain (`aset.ijk.unsada.ac.id`) ke `/home/user/aset-ijk/public`.
+4. Pilih versi **PHP 8.3** di **Select PHP Version / MultiPHP Manager** dan pastikan ekstensi `gd`, `intl`, `zip`, `pdo_mysql`, `mbstring`, `fileinfo` aktif.
+5. Jika SSH tersedia, jalankan langkah 2–4 dari bagian VPS di atas (tidak membutuhkan Node.js di server).
+
+---
+
+### C. Menghubungkan dengan Portal UPT-IJK
+
+1. Di file `.env` aplikasi ini, isi `PORTAL_URL=https://portal-ijk.unsada.ac.id` lalu jalankan:
+   ```bash
+   php artisan config:clear && php artisan optimize
+   ```
+2. Di **Panel Admin Portal UPT-IJK** (`/admin/apps`), edit kartu **Manajemen Aset** dan ubah URL-nya menjadi:
+   ```text
+   https://aset.ijk.unsada.ac.id/admin/login
+   ```
+
+---
+
+### D. Perintah Update Saat Ada Perubahan Baru dari GitHub
+
+```bash
+git pull origin main
+composer install --no-dev --optimize-autoloader
+php artisan migrate --force
+php artisan filament:assets
+php artisan optimize:clear
+php artisan optimize
+php artisan filament:optimize
+```
+
+---
+
+## Akun Default Seeder
+
+Password awal seluruh akun seeder adalah: `password`
+
+> **PENTING (Keamanan Production):** Segera ganti seluruh password akun bawaan atau nonaktifkan akun demo setelah proses deploy selesai!
+
+| Peran (Role) | Email | Username | Satker |
+| :--- | :--- | :--- | :--- |
+| **Super Admin** | `admin@kp.ac.id` | `admin` | UPT-IJK |
+| **Warek** | `warek@kp.ac.id` | `warek2` | REK |
+| **Kepala Satker** | `kepala.ijk@kp.ac.id` | `kepala_ijk` | UPT-IJK |
+| **Staff** | `teknisi@kp.ac.id` | `teknisi_ijk` | UPT-IJK |
+| **Staff Keuangan** | `keuangan@kp.ac.id` | `staf_keuangan` | BPK |
+| **Viewer** | `viewer@kp.ac.id` | `viewer` | UPT-IJK |
+
+---
+
+## Menjalankan Pengujian (Testing)
+
+```bash
+php artisan test --compact
+```
+
+## Lisensi
+
+Proyek Kerja Praktik — UPT Infrastruktur dan Jaringan Komputer, Universitas Darma Persada (UNSADA).

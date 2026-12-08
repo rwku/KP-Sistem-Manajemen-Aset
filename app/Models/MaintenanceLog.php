@@ -27,9 +27,9 @@ class MaintenanceLog extends Model
     ];
 
     protected $casts = [
-        'tanggal_servis'  => 'date',
+        'tanggal_servis' => 'date',
         'tanggal_selesai' => 'date',
-        'biaya'           => 'decimal:2',
+        'biaya' => 'decimal:2',
     ];
 
     public function asset(): BelongsTo
@@ -44,22 +44,22 @@ class MaintenanceLog extends Model
 
     public function getStatusBadgeColorAttribute(): string
     {
-        return match($this->status_hasil) {
+        return match ($this->status_hasil) {
             'Selesai' => 'success',
             'Pending' => 'warning',
-            'Gagal'   => 'danger',
-            'Proses'  => 'info',
-            default   => 'gray',
+            'Gagal' => 'danger',
+            'Proses' => 'info',
+            default => 'gray',
         };
     }
 
     public function getJenisBadgeColorAttribute(): string
     {
-        return match($this->jenis_maintenance) {
-            'Preventif'         => 'success',
-            'Korektif'          => 'danger',
-            'Penggantian Part'  => 'warning',
-            default             => 'gray',
+        return match ($this->jenis_maintenance) {
+            'Preventif' => 'success',
+            'Korektif' => 'danger',
+            'Penggantian Part' => 'warning',
+            default => 'gray',
         };
     }
 }
