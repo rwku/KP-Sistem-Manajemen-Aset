@@ -176,9 +176,19 @@ class AssetResource extends Resource
                     ->schema([
                         Section::make()->schema([
                             FileUpload::make('foto')
-                                ->label('Foto Aset')->image()
-                                ->disk('public')->directory('foto-aset')
-                                ->imageEditor()->maxSize(2048)
+                                ->label('Foto Aset')
+                                ->image()
+                                ->disk('public')
+                                ->directory('foto-aset')
+                                ->imageEditor()
+                                ->imageResizeMode('contain')
+                                ->imageResizeTargetWidth('1200')
+                                ->imageResizeTargetHeight('1200')
+                                ->imageResizeUpscale(false)
+                                ->openable()
+                                ->downloadable()
+                                ->maxSize(2048)
+                                ->helperText('Format gambar (JPG/PNG/WebP), maksimal 2 MB. Foto beresolusi besar otomatis diperkecil agar tetap ringan.')
                                 ->columnSpanFull(),
                         ]),
                     ]),
@@ -503,7 +513,8 @@ class AssetResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        $query = parent::getEloquentQuery();
+        $query = parent::getEloquentQuery()
+            ->with(['peminjamanAktif.peminjam']);
         $user = Auth::user();
 
         if ($user instanceof User) {

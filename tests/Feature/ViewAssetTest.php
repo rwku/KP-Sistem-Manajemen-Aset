@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\AssetResource;
 use App\Models\Asset;
 use App\Models\Role;
 use App\Models\Satker;
@@ -141,5 +142,52 @@ class ViewAssetTest extends TestCase
         $asset->update(['dokumen_pembelian' => null]);
 
         $this->actingAs($admin)->get($viewUrl)->assertNotFound();
+    }
+
+    public function test_asset_resource_query_eager_loads_active_loan_and_cleans_up_replaced_or_force_deleted_files(): void
+    {
+        Storage::fake('public');
+
+        $oldFoto = 'foto-aset/old-photo.jpg';
+        $newFoto = 'foto-aset/new-photo.jpg';
+        $oldDoc = 'dokumen-pembelian/old-invoice.pdf';
+        $newDoc = 'dokumen-pembelian/new-invoice.pdf';
+
+        Storage::disk('public')->put($oldFoto, 'old-photo');
+        Storage::disk('public')->put($newFoto, 'new-photo');
+        Storage::disk('public')->put($oldDoc, '%PDF-1.4 old');
+        Storage::disk('public')->put($newDoc, '%PDF-1.4 new');
+
+        $admin = User::where('email', 'admin@kp.ac.id')->firstOrFail();
+        $this->actingAs($admin);
+
+        $asset = AssetResource::getEloquentQuery()->firstOrFail();
+        $this->assertTrue($asset->relationLoaded('peminjamanAktif'));
+
+        $asset->update([
+            'foto' => $oldFoto,
+            'dokumen_pembelian' => $oldDoc,
+        ]);
+
+        // Replacing files removes old files while preserving new ones
+        $asset->update([
+            'foto' => $newFoto,
+            'dokumen_pembelian' => $newDoc,
+        ]);
+
+        Storage::disk('public')->assertMissing($oldFoto);
+        Storage::disk('public')->assertMissing($oldDoc);
+        Storage::disk('public')->assertExists($newFoto);
+        Storage::disk('public')->assertExists($newDoc);
+
+        // Soft delete keeps files intact for restore
+        $asset->delete();
+        Storage::disk('public')->assertExists($newFoto);
+        Storage::disk('public')->assertExists($newDoc);
+
+        // Force delete cleans up files permanently
+        $asset->forceDelete();
+        Storage::disk('public')->assertMissing($newFoto);
+        Storage::disk('public')->assertMissing($newDoc);
     }
 }

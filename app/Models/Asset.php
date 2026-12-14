@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Storage;
 
 class Asset extends Model
 {
@@ -47,6 +48,38 @@ class Asset extends Model
         'persen_depresiasi_tahunan' => 'decimal:2',
         'penyesuaian_depresiasi' => 'array',
     ];
+
+    protected static function booted(): void
+    {
+        static::updating(function (self $asset): void {
+            foreach (['foto', 'dokumen_pembelian'] as $attribute) {
+                if (! $asset->isDirty($attribute)) {
+                    continue;
+                }
+
+                $oldPath = trim((string) ($asset->getOriginal($attribute) ?? ''));
+                self::deleteStoredPublicFile($oldPath);
+            }
+        });
+
+        static::forceDeleted(function (self $asset): void {
+            foreach (['foto', 'dokumen_pembelian'] as $attribute) {
+                $path = trim((string) ($asset->getOriginal($attribute) ?? $asset->{$attribute} ?? ''));
+                self::deleteStoredPublicFile($path);
+            }
+        });
+    }
+
+    protected static function deleteStoredPublicFile(string $path): void
+    {
+        if ($path === '' || str_contains($path, '..')) {
+            return;
+        }
+
+        if (Storage::disk('public')->exists($path)) {
+            Storage::disk('public')->delete($path);
+        }
+    }
 
     public function kategori(): BelongsTo
     {
