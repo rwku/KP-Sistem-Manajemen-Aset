@@ -72,6 +72,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->brandName('Sistem Manajemen Aset')
             ->brandLogoHeight('2rem')
+            ->favicon(asset('images/logo-unsada.png'))
             ->colors([
                 'primary' => Color::Blue,
                 'gray' => Color::Slate,

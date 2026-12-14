@@ -34,6 +34,7 @@ class AdminLoginPageTest extends TestCase
         $response->assertSee('Portal UPT-IJK');
         $response->assertSee(config('app.portal_url'));
         $response->assertSee('images/logo-unsada.png');
+        $response->assertSee('rel="icon"', false);
         $response->assertSee('images/kampus-unsada.jpg');
         $this->assertFileExists(public_path('images/logo-unsada.png'));
         $this->assertFileExists(public_path('images/kampus-unsada.jpg'));
