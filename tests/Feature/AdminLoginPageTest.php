@@ -33,6 +33,10 @@ class AdminLoginPageTest extends TestCase
         $response->assertSee('sma-spec-list');
         $response->assertSee('Portal UPT-IJK');
         $response->assertSee(config('app.portal_url'));
+        $response->assertSee('images/logo-unsada.png');
+        $response->assertSee('images/kampus-unsada.jpg');
+        $this->assertFileExists(public_path('images/logo-unsada.png'));
+        $this->assertFileExists(public_path('images/kampus-unsada.jpg'));
     }
 
     public function test_root_url_redirects_guest_to_admin_login(): void

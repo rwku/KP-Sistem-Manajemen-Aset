@@ -160,9 +160,14 @@ class AssetResource extends Resource
                                 ->helperText('Kosongkan untuk kalkulasi otomatis metode Garis Lurus'),
                             FileUpload::make('dokumen_pembelian')
                                 ->label('Dokumen Pembelian')
-                                ->disk('public')->directory('dokumen-pembelian')
+                                ->disk('public')
+                                ->directory('dokumen-pembelian')
                                 ->acceptedFileTypes(['application/pdf', 'image/*'])
-                                ->maxSize(5120),
+                                ->maxSize(5120)
+                                ->openable()
+                                ->downloadable()
+                                ->helperText('Opsional. Format PDF atau gambar (JPG/PNG/WebP), maksimal 5 MB. Contoh: faktur, kwitansi, atau PO.')
+                                ->columnSpanFull(),
                         ])->columns(2),
                     ]),
 
@@ -192,7 +197,7 @@ class AssetResource extends Resource
                     ->toggleable(),
                 Tables\Columns\ImageColumn::make('foto')
                     ->label('')->disk('public')->circular()
-                    ->defaultImageUrl('https://ui-avatars.com/api/?name=Aset&background=3b82f6&color=fff'),
+                    ->defaultImageUrl('data:image/svg+xml;utf8,'.rawurlencode('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80"><rect width="80" height="80" rx="16" fill="#2563eb"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="24" font-weight="600">AST</text></svg>')),
                 Tables\Columns\TextColumn::make('kode_aset')
                     ->label('Kode Aset')->badge()->color('primary')
                     ->searchable()->sortable()->copyable()->toggleable(),

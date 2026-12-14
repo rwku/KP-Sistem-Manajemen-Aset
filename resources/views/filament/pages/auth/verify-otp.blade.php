@@ -6,14 +6,15 @@
         <main class="sma-auth-left" aria-label="Formulir Verifikasi Kode OTP">
             <header>
                 <a href="{{ filament()->getLoginUrl() }}" class="sma-wordmark">
-                    <span class="sma-wordmark-mark" aria-hidden="true">
-                        <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
-                            <rect x="2" y="2" width="12" height="12" rx="1.5" />
-                            <line x1="2" y1="6.5" x2="14" y2="6.5" />
-                            <line x1="6.5" y1="6.5" x2="6.5" y2="14" />
-                        </svg>
+                    <img
+                        src="{{ asset('images/logo-unsada.png') }}"
+                        alt="Logo Universitas Darma Persada"
+                        class="sma-wordmark-logo"
+                    >
+                    <span class="sma-wordmark-text">
+                        <span class="sma-wordmark-title">Sistem Manajemen Aset</span>
+                        <span class="sma-wordmark-sub">UPT-IJK &middot; Universitas Darma Persada</span>
                     </span>
-                    <span>Sistem Manajemen Aset</span>
                 </a>
             </header>
 
@@ -48,7 +49,14 @@
 
         {{-- Right Column: OTP Security Spec --}}
         <aside class="sma-auth-right" aria-label="Ketentuan Keamanan OTP">
-            <div class="sma-inst-kicker">Universitas Darma Persada &middot; UPT-IJK</div>
+            <div class="sma-inst-brand">
+                <img
+                    src="{{ asset('images/logo-unsada.png') }}"
+                    alt="Logo Universitas Darma Persada"
+                    class="sma-inst-logo"
+                >
+                <div class="sma-inst-kicker">Universitas Darma Persada &middot; UPT-IJK</div>
+            </div>
 
             <div class="sma-ledger-body">
                 <p class="sma-ledger-lead">

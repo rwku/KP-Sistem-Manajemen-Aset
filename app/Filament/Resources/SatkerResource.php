@@ -62,7 +62,7 @@ class SatkerResource extends Resource
                     ->label('Deskripsi / Tugas Pokok')
                     ->rows(3)
                     ->columnSpanFull(),
-            ])->columns(2),
+            ])->columns(2)->columnSpanFull(),
         ]);
     }
 

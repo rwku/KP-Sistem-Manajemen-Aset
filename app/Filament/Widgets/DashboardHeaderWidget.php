@@ -34,7 +34,10 @@ class DashboardHeaderWidget extends Widget
 
         if ($user instanceof User) {
             $user->loadMissing(['activeRoleSatkers.role', 'activeRoleSatkers.satker']);
-            $assignments = $user->penugasan_ringkas;
+            $activeAssignment = $user->activeRoleAssignment();
+            $assignments = $activeAssignment !== null
+                ? [$activeAssignment->label_ringkas]
+                : $user->penugasan_ringkas;
             $accessible = $user->accessibleSatkerIds('aset.view');
             $scopeLabel = $accessible === null
                 ? 'Semua Satker (Lintas Unit)'

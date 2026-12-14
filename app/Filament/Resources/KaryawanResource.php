@@ -66,7 +66,7 @@ class KaryawanResource extends Resource
                 Toggle::make('is_active')
                     ->label('Karyawan Aktif')
                     ->default(true),
-            ])->columns(2),
+            ])->columns(2)->columnSpanFull(),
         ]);
     }
 

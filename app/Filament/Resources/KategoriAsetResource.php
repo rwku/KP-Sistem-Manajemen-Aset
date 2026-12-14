@@ -52,7 +52,7 @@ class KategoriAsetResource extends Resource
                     ->rows(3)->columnSpanFull(),
                 Toggle::make('is_aktif')
                     ->label('Aktif')->default(true),
-            ])->columns(2),
+            ])->columns(2)->columnSpanFull(),
         ]);
     }
 

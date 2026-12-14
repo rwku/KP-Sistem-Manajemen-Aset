@@ -75,7 +75,7 @@ class UserResource extends Resource
                     ->minLength(8)
                     ->helperText('Kosongkan jika tidak ingin mengubah password')
                     ->columnSpanFull(),
-            ])->columns(2),
+            ])->columns(2)->columnSpanFull(),
         ]);
     }
 

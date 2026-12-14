@@ -42,15 +42,33 @@ class MaintenanceLogResource extends Resource
         return $schema->components([
             Section::make('Pilih Aset')->schema([
                 Select::make('asset_id')->label('Aset')
-                    ->relationship('asset', 'nama_aset')
+                    ->relationship(
+                        'asset',
+                        'nama_aset',
+                        modifyQueryUsing: function (Builder $query): Builder {
+                            $user = Auth::user();
+                            if ($user instanceof User) {
+                                $allowed = $user->accessibleSatkerIds('maintenance.create')
+                                    ?? $user->accessibleSatkerIds('maintenance.update');
+                                if ($allowed !== null) {
+                                    $query->where(function (Builder $q) use ($allowed): void {
+                                        $q->whereIn('satker_id', $allowed)->orWhereNull('satker_id');
+                                    });
+                                }
+                            }
+
+                            return $query->orderBy('kode_aset');
+                        }
+                    )
                     ->searchable()->preload()->required()
                     ->getOptionLabelFromRecordUsing(fn ($record) => "[{$record->kode_aset}] {$record->nama_aset}"),
-            ]),
+            ])->columnSpanFull(),
             Section::make('Detail Maintenance')->schema([
                 DatePicker::make('tanggal_servis')->label('Tanggal Servis')
                     ->required()->native(false)->displayFormat('d/m/Y')->default(now()),
                 DatePicker::make('tanggal_selesai')->label('Tanggal Selesai')
-                    ->native(false)->displayFormat('d/m/Y'),
+                    ->native(false)->displayFormat('d/m/Y')
+                    ->afterOrEqual('tanggal_servis'),
                 TextInput::make('nama_teknisi')->label('Nama Teknisi')
                     ->required()->maxLength(100),
                 TextInput::make('vendor')->label('Vendor / Perusahaan')->maxLength(100),
@@ -60,7 +78,7 @@ class MaintenanceLogResource extends Resource
                 Select::make('status_hasil')->label('Status')
                     ->options(['Proses' => 'Sedang Proses', 'Selesai' => 'Selesai', 'Pending' => 'Pending', 'Gagal' => 'Gagal'])
                     ->default('Proses')->required()->native(false),
-            ])->columns(2),
+            ])->columns(2)->columnSpanFull(),
             Section::make('Kerusakan & Biaya')->schema([
                 Textarea::make('deskripsi_kerusakan')->label('Deskripsi Kerusakan')
                     ->required()->rows(3)->columnSpanFull(),
@@ -69,7 +87,7 @@ class MaintenanceLogResource extends Resource
                 TextInput::make('biaya')->label('Biaya (Rp)')->numeric()->prefix('Rp')->default(0),
                 TextInput::make('no_invoice')->label('No. Invoice')->maxLength(50),
                 Textarea::make('catatan')->label('Catatan Tambahan')->rows(2)->columnSpanFull(),
-            ])->columns(2),
+            ])->columns(2)->columnSpanFull(),
         ]);
     }
 

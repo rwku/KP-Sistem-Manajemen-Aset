@@ -279,4 +279,38 @@ class AdminRegistrationAndOtpTest extends TestCase
             ->assertHasFormErrors(['email'])
             ->assertSee('belum diverifikasi OTP');
     }
+
+    public function test_register_inline_validation_never_exposes_raw_validation_keys_and_shows_clear_indonesian_messages(): void
+    {
+        $component = Livewire::test(Register::class)
+            ->set('data.name', 'ab')
+            ->set('data.username', 'ab')
+            ->set('data.email', 'hjgyg')
+            ->set('data.password', 'jijj')
+            ->set('data.passwordConfirmation', 'abc');
+
+        $component
+            ->assertHasFormErrors([
+                'name',
+                'username',
+                'email',
+                'password',
+                'passwordConfirmation',
+            ])
+            ->assertSee('Nama lengkap minimal terdiri dari 3 karakter.')
+            ->assertSee('Username minimal terdiri dari 3 karakter.')
+            ->assertSee('Format alamat email tidak valid (contoh: nama@unsada.ac.id).')
+            ->assertSee('Kata sandi minimal terdiri dari 8 karakter.')
+            ->assertSee('Peringatan: Konfirmasi kata sandi tidak cocok dengan kata sandi.')
+            ->assertDontSee('validation.email')
+            ->assertDontSee('validation.min.string')
+            ->assertDontSee('validation.same')
+            ->assertDontSee('validation.required');
+
+        $component
+            ->call('register')
+            ->assertHasFormErrors(['satker_id'])
+            ->assertSee('Silakan pilih Satuan Kerja (Satker) Anda terlebih dahulu.')
+            ->assertDontSee('validation.');
+    }
 }

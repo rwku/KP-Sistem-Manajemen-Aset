@@ -32,6 +32,8 @@ class Register extends BaseRegister
 {
     protected string $view = 'filament.pages.auth.register';
 
+    protected bool $isValidatingInline = false;
+
     public function hasLogo(): bool
     {
         return false;
@@ -76,11 +78,19 @@ class Register extends BaseRegister
             ->label('Nama Lengkap')
             ->placeholder('Contoh: Ridwan Wahyu Kurniawan')
             ->required()
+            ->minLength(3)
             ->maxLength(120)
             ->autofocus()
+            ->live(onBlur: true)
+            ->afterStateUpdated(function (): void {
+                $this->validateFieldInline('data.name');
+            })
             ->validationMessages([
                 'required' => 'Nama lengkap wajib diisi.',
+                'min' => 'Nama lengkap minimal terdiri dari 3 karakter.',
+                'min.string' => 'Nama lengkap minimal terdiri dari 3 karakter.',
                 'max' => 'Nama lengkap maksimal 120 karakter.',
+                'max.string' => 'Nama lengkap maksimal 120 karakter.',
             ]);
     }
 
@@ -89,6 +99,7 @@ class Register extends BaseRegister
         return TextInput::make('username')
             ->label('Username')
             ->placeholder('Contoh: ridwan_ijk')
+            ->helperText('Minimal 3 karakter. Hanya huruf, angka, tanda hubung (-), atau garis bawah (_).')
             ->required()
             ->minLength(3)
             ->maxLength(50)
@@ -113,7 +124,9 @@ class Register extends BaseRegister
             ->validationMessages([
                 'required' => 'Username wajib diisi.',
                 'min' => 'Username minimal terdiri dari 3 karakter.',
+                'min.string' => 'Username minimal terdiri dari 3 karakter.',
                 'max' => 'Username maksimal 50 karakter.',
+                'max.string' => 'Username maksimal 50 karakter.',
                 'alpha_dash' => 'Username hanya boleh berisi huruf, angka, tanda hubung (-), atau garis bawah (_).',
             ]);
     }
@@ -159,6 +172,7 @@ class Register extends BaseRegister
                 'required' => 'Alamat email wajib diisi.',
                 'email' => 'Format alamat email tidak valid (contoh: nama@unsada.ac.id).',
                 'max' => 'Alamat email maksimal 255 karakter.',
+                'max.string' => 'Alamat email maksimal 255 karakter.',
             ]);
     }
 
@@ -178,6 +192,10 @@ class Register extends BaseRegister
             ->searchable()
             ->preload()
             ->required()
+            ->live()
+            ->afterStateUpdated(function (): void {
+                $this->validateFieldInline('data.satker_id');
+            })
             ->validationMessages([
                 'required' => 'Silakan pilih Satuan Kerja (Satker) Anda terlebih dahulu.',
             ]);
@@ -188,6 +206,7 @@ class Register extends BaseRegister
         return TextInput::make('password')
             ->label('Kata Sandi')
             ->placeholder('Minimal 8 karakter')
+            ->helperText('Gunakan minimal 8 karakter agar akun lebih aman.')
             ->password()
             ->revealable(filament()->arePasswordsRevealable())
             ->required()
@@ -195,12 +214,17 @@ class Register extends BaseRegister
             ->live(onBlur: true)
             ->afterStateUpdated(function (): void {
                 $this->validateFieldInline('data.password');
+
+                if (filled($this->data['passwordConfirmation'] ?? null)) {
+                    $this->validateFieldInline('data.passwordConfirmation');
+                }
             })
             ->dehydrateStateUsing(fn (#[SensitiveParameter] $state): string => Hash::make((string) $state))
             ->validationAttribute('kata sandi')
             ->validationMessages([
                 'required' => 'Kata sandi wajib diisi.',
                 'min' => 'Kata sandi minimal terdiri dari 8 karakter.',
+                'min.string' => 'Kata sandi minimal terdiri dari 8 karakter.',
             ]);
     }
 
@@ -307,16 +331,42 @@ class Register extends BaseRegister
     protected function validateFieldInline(string $field): void
     {
         $this->resetErrorBag($field);
+        $this->isValidatingInline = true;
 
         try {
-            $this->validateOnly($field);
+            $this->validateOnly(
+                $field,
+                $this->form->getValidationRules(),
+                $this->form->getValidationMessages(),
+                $this->form->getValidationAttributes(),
+            );
         } catch (ValidationException $exception) {
             foreach ($exception->errors() as $key => $messages) {
                 foreach ($messages as $message) {
                     $this->addError($key, $message);
                 }
             }
+        } finally {
+            $this->isValidatingInline = false;
         }
+    }
+
+    protected function onValidationError(ValidationException $exception): void
+    {
+        if ($this->isValidatingInline) {
+            return;
+        }
+
+        $messages = collect($exception->errors())
+            ->flatten()
+            ->unique()
+            ->values();
+
+        Notification::make()
+            ->title('Formulir pendaftaran belum lengkap atau masih ada kesalahan')
+            ->body($messages->implode(' '))
+            ->danger()
+            ->send();
     }
 
     /**

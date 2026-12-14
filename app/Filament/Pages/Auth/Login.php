@@ -5,7 +5,9 @@ namespace App\Filament\Pages\Auth;
 use App\Models\EmailOtp;
 use App\Models\User;
 use Filament\Actions\Action;
+use Filament\Auth\Http\Responses\Contracts\LoginResponse;
 use Filament\Auth\Pages\Login as BaseLogin;
+use Filament\Facades\Filament;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Component;
 use Filament\Support\Enums\Width;
@@ -63,7 +65,7 @@ class Login extends BaseLogin
         return TextInput::make('password')
             ->label('Kata Sandi')
             ->placeholder('Masukkan kata sandi')
-            ->hint(filament()->hasPasswordReset() ? new HtmlString(Blade::render('<x-filament::link :href="filament()->getRequestPasswordResetUrl()" tabindex="-1"> {{ __(\'filament-panels::auth/pages/login.actions.request_password_reset.label\') }}</x-filament::link>')) : null)
+            ->hint(filament()->hasPasswordReset() ? new HtmlString(Blade::render('<x-filament::link :href="filament()->getRequestPasswordResetUrl()" tabindex="-1">Lupa kata sandi?</x-filament::link>')) : null)
             ->password()
             ->revealable(filament()->arePasswordsRevealable())
             ->autocomplete('current-password')
@@ -71,6 +73,36 @@ class Login extends BaseLogin
             ->validationMessages([
                 'required' => 'Kata sandi wajib diisi.',
             ]);
+    }
+
+    public function authenticate(): ?LoginResponse
+    {
+        $response = parent::authenticate();
+
+        if ($response === null) {
+            return null;
+        }
+
+        $user = Filament::auth()->user();
+
+        if ($user instanceof User) {
+            $assignments = $user->availableRoleAssignments();
+
+            if ($assignments->count() === 1) {
+                $user->setActiveRoleAssignment($assignments->first());
+            } elseif ($assignments->count() > 1) {
+                session()->forget(User::ACTIVE_ROLE_SESSION_KEY);
+                session([User::ROLE_SELECTION_PENDING_SESSION_KEY => true]);
+
+                $this->redirect(route('filament.admin.auth.select-role'), navigate: false);
+
+                return null;
+            } else {
+                $user->clearActiveRoleAssignment();
+            }
+        }
+
+        return $response;
     }
 
     protected function getAuthenticateFormAction(): Action

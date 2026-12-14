@@ -45,12 +45,29 @@ class PeminjamanAsetResource extends Resource
             Section::make('Informasi Aset')->schema([
                 Select::make('asset_id')
                     ->label('Aset')
-                    ->relationship('asset', 'nama_aset')
+                    ->relationship(
+                        'asset',
+                        'nama_aset',
+                        modifyQueryUsing: function (Builder $query): Builder {
+                            $user = Auth::user();
+                            if ($user instanceof User) {
+                                $allowed = $user->accessibleSatkerIds('peminjaman.create')
+                                    ?? $user->accessibleSatkerIds('peminjaman.update');
+                                if ($allowed !== null) {
+                                    $query->where(function (Builder $q) use ($allowed): void {
+                                        $q->whereIn('satker_id', $allowed)->orWhereNull('satker_id');
+                                    });
+                                }
+                            }
+
+                            return $query->orderBy('kode_aset');
+                        }
+                    )
                     ->searchable()
                     ->preload()
                     ->required()
                     ->getOptionLabelFromRecordUsing(fn ($record) => "[{$record->kode_aset}] {$record->nama_aset}"),
-            ]),
+            ])->columnSpanFull(),
             Section::make('Informasi Peminjam & Periode')->schema([
                 Select::make('peminjam_id')
                     ->label('Peminjam (Pengguna Sistem)')
@@ -74,11 +91,13 @@ class PeminjamanAsetResource extends Resource
                     ->required()
                     ->native(false)
                     ->displayFormat('d/m/Y')
-                    ->default(now()->addDays(3)),
+                    ->default(now()->addDays(3))
+                    ->afterOrEqual('tanggal_mulai'),
                 DatePicker::make('tanggal_kembali')
                     ->label('Tanggal Kembali (Aktual)')
                     ->native(false)
-                    ->displayFormat('d/m/Y'),
+                    ->displayFormat('d/m/Y')
+                    ->afterOrEqual('tanggal_mulai'),
                 Select::make('status')
                     ->label('Status Penggunaan')
                     ->options([
@@ -88,17 +107,15 @@ class PeminjamanAsetResource extends Resource
                     ->default('Sedang Digunakan')
                     ->required()
                     ->native(false),
-            ])->columns(2),
+            ])->columns(2)->columnSpanFull(),
             Section::make('Keterangan')->schema([
                 Textarea::make('keperluan')
                     ->label('Keperluan Penggunaan')
-                    ->rows(2)
-                    ->columnSpanFull(),
+                    ->rows(3),
                 Textarea::make('catatan')
                     ->label('Catatan Tambahan')
-                    ->rows(2)
-                    ->columnSpanFull(),
-            ]),
+                    ->rows(3),
+            ])->columns(2)->columnSpanFull(),
         ]);
     }
 

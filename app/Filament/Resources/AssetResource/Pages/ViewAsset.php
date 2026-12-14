@@ -210,7 +210,13 @@ class ViewAsset extends ViewRecord
                         'class' => 'rounded-xl object-cover shadow-sm ring-1 ring-gray-950/5 dark:ring-white/10 w-full',
                         'style' => 'width: 100%; max-width: 260px; height: 200px; object-fit: cover;',
                     ])
-                    ->defaultImageUrl(fn ($record) => 'https://ui-avatars.com/api/?name='.urlencode($record->nama_aset ?? 'Aset').'&background=3b82f6&color=fff')
+                    ->defaultImageUrl(function ($record): string {
+                        $words = preg_split('/\s+/', trim((string) ($record->nama_aset ?? 'Aset'))) ?: ['A'];
+                        $initials = strtoupper(substr($words[0] ?? 'A', 0, 1).substr($words[1] ?? '', 0, 1));
+                        $safeInitials = htmlspecialchars($initials !== '' ? $initials : 'AS', ENT_XML1);
+
+                        return 'data:image/svg+xml;utf8,'.rawurlencode('<svg xmlns="http://www.w3.org/2000/svg" width="260" height="200" viewBox="0 0 260 200"><rect width="260" height="200" fill="#1e3a8a"/><text x="50%" y="52%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="56" font-weight="600">'.$safeInitials.'</text></svg>');
+                    })
                     ->columnSpan(['default' => 1, 'md' => 1]),
                 Group::make([
                     TextEntry::make('kode_aset')->label('Kode Aset')
@@ -246,7 +252,7 @@ class ViewAsset extends ViewRecord
                 TextEntry::make('satker.nama_satker')->label('Satker / Unit')->badge()->color('info')->placeholder('—'),
                 TextEntry::make('pengguna.name')->label('Pengguna / PIC')->placeholder('—'),
                 TextEntry::make('nomor_seri')->label('Nomor Seri')->placeholder('—'),
-            ])->columns(2),
+            ])->columns(3)->columnSpanFull(),
 
             Section::make('Data Pembelian & Nilai')->schema([
                 TextEntry::make('tanggal_beli')->label('Tanggal Beli')->date('d/m/Y'),
@@ -255,7 +261,11 @@ class ViewAsset extends ViewRecord
                 TextEntry::make('nilai_sisa')->label('Nilai Sisa')->money('IDR'),
                 TextEntry::make('umur_ekonomis')->label('Umur Ekonomis')->suffix(' Tahun'),
                 TextEntry::make('umur_aset')->label('Umur Aset Saat Ini')->suffix(' Tahun'),
-            ])->columns(3),
+                ViewEntry::make('dokumen_pembelian')
+                    ->hiddenLabel()
+                    ->view('filament.resources.asset-resource.pages.components.dokumen-pembelian')
+                    ->columnSpanFull(),
+            ])->columns(3)->columnSpanFull(),
 
             Section::make('Kalkulasi Depresiasi & Nilai Buku')
                 ->description('Ringkasan penyusutan nilai aset, persentase tarif tahunan, dan jadwal depresiasi yang dapat disesuaikan dengan kondisi aktual di lapangan.')

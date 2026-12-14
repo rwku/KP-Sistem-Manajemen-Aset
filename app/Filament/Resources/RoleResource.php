@@ -77,7 +77,7 @@ class RoleResource extends Resource
                     ->label('Deskripsi Tugas & Kewenangan')
                     ->rows(2)
                     ->columnSpanFull(),
-            ])->columns(2),
+            ])->columns(2)->columnSpanFull(),
 
             Section::make('Pengaturan Hak Akses (Permissions)')
                 ->description('Centang fitur dan aksi yang diizinkan untuk role/jabatan ini.')
@@ -91,11 +91,11 @@ class RoleResource extends Resource
 
                             return "[{$module}] {$label}";
                         })
-                        ->columns(2)
+                        ->columns(3)
                         ->bulkToggleable()
                         ->searchable()
                         ->columnSpanFull(),
-                ]),
+                ])->columnSpanFull(),
         ]);
     }
 

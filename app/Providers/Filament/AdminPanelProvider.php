@@ -4,6 +4,9 @@ namespace App\Providers\Filament;
 
 use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\Auth\Register;
+use App\Filament\Pages\Auth\RequestPasswordReset;
+use App\Filament\Pages\Auth\ResetPassword;
+use App\Filament\Pages\Auth\SelectRole;
 use App\Filament\Pages\Auth\VerifyOtp;
 use App\Filament\Widgets\AssetStatusChart;
 use App\Filament\Widgets\AssetValuationByCategoryChart;
@@ -12,6 +15,9 @@ use App\Filament\Widgets\MaintenanceTerbaruWidget;
 use App\Filament\Widgets\PeminjamanAktifWidget;
 use App\Filament\Widgets\RingkasanSatkerDepresiasiWidget;
 use App\Filament\Widgets\StatsOverviewWidget;
+use App\Http\Middleware\EnsureActiveRoleSelected;
+use App\Models\User;
+use Filament\Actions\Action;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -39,9 +45,31 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login(Login::class)
             ->registration(Register::class)
+            ->passwordReset(RequestPasswordReset::class, ResetPassword::class)
             ->routes(function (): void {
                 Route::get('/verify-otp', VerifyOtp::class)->name('auth.verify-otp');
+                Route::get('/select-role', SelectRole::class)
+                    ->middleware([Authenticate::class])
+                    ->name('auth.select-role');
             })
+            ->userMenuItems([
+                Action::make('switch_role')
+                    ->label(function (): string {
+                        $user = auth()->user();
+                        $label = $user instanceof User ? $user->active_role_label : null;
+
+                        return $label
+                            ? "Ganti Jabatan ({$label})"
+                            : 'Ganti Jabatan';
+                    })
+                    ->icon('heroicon-o-arrows-right-left')
+                    ->url(fn (): string => route('filament.admin.auth.select-role'))
+                    ->visible(function (): bool {
+                        $user = auth()->user();
+
+                        return $user instanceof User && $user->hasMultipleRoleAssignments();
+                    }),
+            ])
             ->brandName('Sistem Manajemen Aset')
             ->brandLogoHeight('2rem')
             ->colors([
@@ -98,6 +126,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
+                EnsureActiveRoleSelected::class,
             ]);
     }
 }

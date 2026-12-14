@@ -47,7 +47,7 @@ class LokasiAsetResource extends Resource
                 TextInput::make('ruangan')->label('Ruangan')->maxLength(50),
                 Textarea::make('alamat')->label('Alamat Lengkap')->rows(2)->columnSpanFull(),
                 Toggle::make('is_aktif')->label('Aktif')->default(true),
-            ])->columns(2),
+            ])->columns(2)->columnSpanFull(),
         ]);
     }
 

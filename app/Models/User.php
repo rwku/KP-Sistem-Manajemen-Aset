@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Auth;
 use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable implements FilamentUser
@@ -18,6 +19,10 @@ class User extends Authenticatable implements FilamentUser
     public const STATUS_AKTIF = 'aktif';
 
     public const STATUS_NONAKTIF = 'nonaktif';
+
+    public const ACTIVE_ROLE_SESSION_KEY = 'active_role_satker_id';
+
+    public const ROLE_SELECTION_PENDING_SESSION_KEY = 'role_selection_pending';
 
     public const STATUS_OPTIONS = [
         self::STATUS_AKTIF => 'Aktif',
@@ -102,15 +107,95 @@ class User extends Authenticatable implements FilamentUser
     }
 
     /**
+     * Seluruh penugasan aktif milik pengguna (tidak terfilter sesi),
+     * diurutkan berdasarkan jenjang jabatan tertinggi terlebih dahulu.
+     *
      * @return EloquentCollection<int, UserRoleSatker>
      */
-    protected function resolveActiveAssignments(): EloquentCollection
+    public function availableRoleAssignments(): EloquentCollection
     {
         if (! $this->relationLoaded('activeRoleSatkers')) {
             $this->load(['activeRoleSatkers.role.permissions', 'activeRoleSatkers.satker']);
         }
 
-        return $this->activeRoleSatkers;
+        /** @var EloquentCollection<int, UserRoleSatker> $sorted */
+        $sorted = $this->activeRoleSatkers
+            ->sortBy(fn (UserRoleSatker $assignment): array => [
+                (int) ($assignment->role?->jenjang ?? 99),
+                (int) $assignment->id,
+            ])
+            ->values();
+
+        return $sorted;
+    }
+
+    public function hasMultipleRoleAssignments(): bool
+    {
+        return $this->availableRoleAssignments()->count() > 1;
+    }
+
+    public function activeRoleAssignment(): ?UserRoleSatker
+    {
+        $assignments = $this->availableRoleAssignments();
+
+        if ($assignments->isEmpty()) {
+            return null;
+        }
+
+        if (Auth::id() === $this->id && session()->has(self::ACTIVE_ROLE_SESSION_KEY)) {
+            $selectedId = (int) session(self::ACTIVE_ROLE_SESSION_KEY);
+            $matched = $assignments->firstWhere('id', $selectedId);
+
+            if ($matched instanceof UserRoleSatker) {
+                return $matched;
+            }
+        }
+
+        return $assignments->count() === 1 ? $assignments->first() : null;
+    }
+
+    public function setActiveRoleAssignment(UserRoleSatker $assignment): void
+    {
+        if ((int) $assignment->user_id !== (int) $this->id || ! $assignment->is_active) {
+            return;
+        }
+
+        session([self::ACTIVE_ROLE_SESSION_KEY => (int) $assignment->id]);
+        session()->forget(self::ROLE_SELECTION_PENDING_SESSION_KEY);
+    }
+
+    public function clearActiveRoleAssignment(): void
+    {
+        session()->forget([
+            self::ACTIVE_ROLE_SESSION_KEY,
+            self::ROLE_SELECTION_PENDING_SESSION_KEY,
+        ]);
+    }
+
+    public function getActiveRoleLabelAttribute(): ?string
+    {
+        return $this->activeRoleAssignment()?->label_ringkas;
+    }
+
+    /**
+     * @return EloquentCollection<int, UserRoleSatker>
+     */
+    protected function resolveActiveAssignments(): EloquentCollection
+    {
+        $assignments = $this->availableRoleAssignments();
+
+        if (Auth::id() === $this->id && session()->has(self::ACTIVE_ROLE_SESSION_KEY)) {
+            $selectedId = (int) session(self::ACTIVE_ROLE_SESSION_KEY);
+            $matched = $assignments->firstWhere('id', $selectedId);
+
+            if ($matched instanceof UserRoleSatker) {
+                return new EloquentCollection([$matched]);
+            }
+
+            session()->forget(self::ACTIVE_ROLE_SESSION_KEY);
+        }
+
+        return $assignments;
     }
 
     public function isSuperAdmin(): bool

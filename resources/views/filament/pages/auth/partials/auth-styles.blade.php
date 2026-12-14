@@ -111,7 +111,7 @@
     .sma-wordmark {
         display: inline-flex;
         align-items: center;
-        gap: 10px;
+        gap: 11px;
         font-size: 14px;
         font-weight: 600;
         letter-spacing: -0.01em;
@@ -119,15 +119,30 @@
         text-decoration: none;
     }
 
-    .sma-wordmark-mark {
-        width: 22px;
-        height: 22px;
-        border-radius: 5px;
-        border: 1.5px solid var(--auth-ink);
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
+    .sma-wordmark-logo {
+        width: 38px;
+        height: 38px;
+        object-fit: contain;
         flex-shrink: 0;
+        filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.08));
+    }
+
+    .sma-wordmark-text {
+        display: flex;
+        flex-direction: column;
+        line-height: 1.25;
+    }
+
+    .sma-wordmark-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--auth-ink);
+    }
+
+    .sma-wordmark-sub {
+        font-size: 11.5px;
+        font-weight: 400;
+        color: var(--auth-muted);
     }
 
     .sma-form-wrap {
@@ -235,61 +250,118 @@
     }
 
     .sma-auth-right {
+        position: relative;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        padding: 48px 56px;
-        background: var(--auth-panel);
+        padding: 44px 52px;
+        background-color: #0b1428;
+        background-image: url("{{ asset('images/kampus-unsada.jpg') }}");
+        background-size: cover;
+        background-position: center 42%;
+        background-repeat: no-repeat;
         border-left: 1px solid var(--auth-border);
+        overflow: hidden;
+        color: #f8fafc;
+    }
+
+    .sma-auth-right::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+            180deg,
+            rgba(8, 15, 32, 0.72) 0%,
+            rgba(10, 20, 44, 0.34) 38%,
+            rgba(8, 15, 32, 0.78) 72%,
+            rgba(7, 12, 26, 0.92) 100%
+        );
+        pointer-events: none;
+    }
+
+    .sma-auth-right > * {
+        position: relative;
+        z-index: 1;
+    }
+
+    .sma-inst-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        width: fit-content;
+        padding: 8px 14px 8px 10px;
+        border-radius: 999px;
+        background: rgba(8, 15, 32, 0.56);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+    }
+
+    .sma-inst-logo {
+        width: 30px;
+        height: 30px;
+        object-fit: contain;
+        flex-shrink: 0;
     }
 
     .sma-inst-kicker {
         font-size: 11.5px;
-        font-weight: 500;
-        letter-spacing: 0.08em;
+        font-weight: 600;
+        letter-spacing: 0.07em;
         text-transform: uppercase;
-        color: var(--auth-muted);
+        color: #f1f5f9;
     }
 
     .sma-ledger-body {
-        max-width: 440px;
-        margin: auto 0;
-        padding: 32px 0;
+        max-width: 460px;
+        margin-top: auto;
+        margin-bottom: 24px;
+        padding: 26px 28px;
+        border-radius: 14px;
+        background: rgba(8, 15, 32, 0.54);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
     }
 
     .sma-ledger-lead {
-        font-size: 22px;
+        font-size: 20px;
         font-weight: 500;
         letter-spacing: -0.02em;
-        line-height: 1.4;
-        color: var(--auth-ink);
-        margin: 0 0 36px 0;
+        line-height: 1.42;
+        color: #ffffff;
+        margin: 0 0 24px 0;
     }
 
     .sma-spec-list {
         margin: 0;
         padding: 0;
-        border-top: 1px solid var(--auth-border);
+        border-top: 1px solid rgba(255, 255, 255, 0.16);
     }
 
     .sma-spec-row {
         display: grid;
-        grid-template-columns: 132px 1fr;
-        gap: 16px;
-        padding: 14px 0;
-        border-bottom: 1px solid var(--auth-border);
+        grid-template-columns: 124px 1fr;
+        gap: 14px;
+        padding: 12px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.14);
         font-size: 13px;
         line-height: 1.5;
     }
 
+    .sma-spec-row:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+    }
+
     .sma-spec-term {
-        color: var(--auth-muted);
+        color: #cbd5e1;
         font-weight: 400;
         margin: 0;
     }
 
     .sma-spec-val {
-        color: var(--auth-body);
+        color: #f8fafc;
         font-weight: 500;
         margin: 0;
     }
@@ -300,13 +372,21 @@
         justify-content: space-between;
         gap: 16px;
         font-size: 12px;
-        color: var(--auth-muted);
+        color: rgba(241, 245, 249, 0.82);
         font-variant-numeric: tabular-nums;
     }
 
     @media (max-width: 900px) {
         .sma-auth {
             grid-template-columns: 1fr;
+            background-image: linear-gradient(
+                180deg,
+                rgba(8, 15, 32, 0.68) 0%,
+                rgba(8, 15, 32, 0.82) 100%
+            ), url("{{ asset('images/kampus-unsada.jpg') }}");
+            background-size: cover;
+            background-position: center;
+            padding: 20px 16px;
         }
 
         .sma-auth-right {
@@ -315,6 +395,17 @@
 
         .sma-auth-left {
             padding: 28px 24px;
+            border-radius: 14px;
+            max-width: 460px;
+            width: 100%;
+            margin: auto;
+            background: rgba(255, 255, 255, 0.96);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+        }
+
+        .dark .sma-auth-left {
+            background: rgba(9, 9, 11, 0.94);
+            border: 1px solid rgba(255, 255, 255, 0.1);
         }
     }
 </style>
